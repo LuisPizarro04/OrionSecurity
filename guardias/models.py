@@ -17,6 +17,14 @@ class Guardia(models.Model):
     fecha_examen_medico = models.DateField(blank=True, null=True)
     equipamiento_asignado = models.TextField(blank=True, null=True)  # Lista de equipamiento
     fecha_contratacion = models.DateField(auto_now_add=True)
+    recinto_asignado = models.ForeignKey(
+        "acceso_obra.Recinto",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="guardias",
+        verbose_name="Recinto asignado"
+    )
 
     def __str__(self):
         return f"Guardia: {self.user.username} - DNI: {self.dni}"

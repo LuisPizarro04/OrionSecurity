@@ -1,5 +1,41 @@
 from django.db import models
+import uuid
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+class Recinto(models.Model):
+    nombre = models.CharField(
+        max_length=150,
+        verbose_name="Nombre"
+    )
+    codigo = models.CharField(
+        max_length=30,
+        unique=True,
+        verbose_name="Código"
+    )
+    direccion = models.CharField(
+        max_length=250,
+        blank=True,
+        verbose_name="Dirección"
+    )
+    activo = models.BooleanField(
+        default=True,
+        verbose_name="Activo"
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Fecha de creación"
+    )
+
+    def __str__(self):
+        return self.nombre
+
+    class Meta:
+        verbose_name = "Recinto"
+        verbose_name_plural = "Recintos"
+        ordering = ["nombre"]
 
 
 class PersonaAcceso(models.Model):
@@ -13,6 +49,16 @@ class PersonaAcceso(models.Model):
     identificacion = models.CharField(max_length=50, unique=True, verbose_name="Número de identificación")
     tipo_persona = models.CharField(max_length=10, choices=TIPO_PERSONA_CHOICES, verbose_name="Tipo de persona")
     empresa = models.CharField(max_length=100, blank=True, null=True, verbose_name="Empresa (si aplica)")
+    telefono = models.CharField(
+        max_length=20,
+        blank=True,
+        verbose_name="Teléfono WhatsApp"
+    )
+
+    activo = models.BooleanField(
+        default=True,
+        verbose_name="Activo"
+    )
 
     def __str__(self):
         return f"{self.nombre} - {self.tipo_persona}"
@@ -22,6 +68,166 @@ class PersonaAcceso(models.Model):
         verbose_name_plural = "Personas Autorizadas"
         ordering = ['nombre']
 
+
+class AutorizacionAcceso(models.Model):
+
+    class EstadoEnvio(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        ENVIADO = "enviado", "Enviado"
+        ERROR = "error", "Error de envío"
+
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False
+    )
+
+    persona = models.ForeignKey(
+        PersonaAcceso,
+        on_delete=models.PROTECT,
+        related_name="autorizaciones",
+        verbose_name="Persona"
+    )
+
+    recinto = models.ForeignKey(
+        Recinto,
+        on_delete=models.PROTECT,
+        related_name="autorizaciones",
+        verbose_name="Recinto"
+    )
+
+    vigencia_desde = models.DateTimeField(
+        verbose_name="Válida desde"
+    )
+
+    vigencia_hasta = models.DateTimeField(
+        verbose_name="Válida hasta"
+    )
+
+    motivo = models.CharField(
+        max_length=250,
+        verbose_name="Motivo de autorización"
+    )
+
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False
+    )
+
+    creada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="autorizaciones_creadas",
+        verbose_name="Creada por"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Fecha de creación"
+    )
+
+    consumida_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="Fecha de utilización"
+    )
+
+    revocada_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="Fecha de revocación"
+    )
+
+    revocada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="autorizaciones_revocadas",
+        verbose_name="Revocada por"
+    )
+
+    estado_envio = models.CharField(
+        max_length=15,
+        choices=EstadoEnvio.choices,
+        default=EstadoEnvio.PENDIENTE,
+        editable=False,
+        verbose_name="Estado del envío"
+    )
+
+    whatsapp_message_id = models.CharField(
+        max_length=255,
+        blank=True,
+        editable=False
+    )
+
+    enviada_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name="Fecha de envío"
+    )
+
+    @property
+    def estado(self):
+        ahora = timezone.now()
+
+        if self.consumida_at:
+            return "utilizada"
+
+        if self.revocada_at:
+            return "revocada"
+
+        if ahora >= self.vigencia_hasta:
+            return "expirada"
+
+        if ahora < self.vigencia_desde:
+            return "programada"
+
+        return "vigente"
+
+    def clean(self):
+        super().clean()
+
+        if self.vigencia_desde and self.vigencia_hasta:
+            if self.vigencia_hasta <= self.vigencia_desde:
+                raise ValidationError({
+                    "vigencia_hasta":
+                        "Debe ser posterior al inicio de vigencia."
+                })
+
+    def __str__(self):
+        return f"{self.persona.nombre} - {self.recinto.nombre}"
+
+    class Meta:
+        verbose_name = "Autorización de acceso"
+        verbose_name_plural = "Autorizaciones de acceso"
+
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    vigencia_hasta__gt=models.F("vigencia_desde")
+                ),
+                name="autorizacion_vigencia_valida"
+            )
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["recinto", "vigencia_desde"]
+            ),
+            models.Index(
+                fields=["persona", "vigencia_desde"]
+            )
+        ]
 
 class RegistroAcceso(models.Model):
     METODO_VERIFICACION_CHOICES = [
@@ -34,17 +240,47 @@ class RegistroAcceso(models.Model):
         ('contratacion', 'Contratación'),
         ('entrega_material', 'Entrega material'),
         ('visita_general', 'Visita general'),
-
+        ('trabajo_autorizado', 'Trabajo autorizado'),
     ]
 
     persona = models.ForeignKey(PersonaAcceso, on_delete=models.CASCADE, verbose_name="Persona")
-    motivo_visita = models.CharField(max_length=17, choices=MOTIVO_VISITA, verbose_name="Motivo Visita")
+    motivo_visita = models.CharField(
+        max_length=30,
+        choices=MOTIVO_VISITA,
+        verbose_name="Motivo Visita"
+    )
     comentario = models.TextField(verbose_name="Comentario")
     fecha_hora_entrada = models.DateTimeField(auto_now_add=True, verbose_name="Fecha y hora de entrada")
     fecha_hora_salida = models.DateTimeField(blank=True, null=True, verbose_name="Fecha y hora de salida")
     metodo_verificacion = models.CharField(max_length=15, choices=METODO_VERIFICACION_CHOICES,
                                            verbose_name="Método de verificación")
     autorizado_por = models.CharField(max_length=100, blank=True, null=True, verbose_name="Autorizado por")
+    autorizacion = models.OneToOneField(
+        AutorizacionAcceso,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registro_acceso",
+        verbose_name="Autorización"
+    )
+
+    guardia = models.ForeignKey(
+        "guardias.Guardia",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registros_acceso",
+        verbose_name="Guardia"
+    )
+
+    recinto = models.ForeignKey(
+        Recinto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registros_acceso",
+        verbose_name="Recinto"
+    )
 
     def __str__(self):
         return f"{self.persona} - Entrada: {self.fecha_hora_entrada}"
@@ -89,3 +325,105 @@ class RegistroVehiculo(models.Model):
         verbose_name = "Registro de Vehículo"
         verbose_name_plural = "Registros de Vehículos"
         ordering = ['-fecha_hora_entrada']
+
+class EventoAccesoQR(models.Model):
+
+    class Accion(models.TextChoices):
+        VALIDACION = "validacion", "Validación QR"
+        CONFIRMACION = "confirmacion", "Confirmación de ingreso"
+        EMISION = "emision", "Emisión QR"
+        REENVIO = "reenvio", "Reenvío QR"
+        REVOCACION = "revocacion", "Revocación"
+
+    class Resultado(models.TextChoices):
+        VALIDO = "valido", "QR válido"
+        INGRESO_REGISTRADO = "ingreso_registrado", "Ingreso registrado"
+        INVALIDO = "invalido", "QR inválido"
+        NO_ENCONTRADO = "no_encontrado", "QR no encontrado"
+        EXPIRADO = "expirado", "QR expirado"
+        NO_VIGENTE = "no_vigente", "QR aún no vigente"
+        REVOCADO = "revocado", "QR revocado"
+        UTILIZADO = "utilizado", "QR utilizado"
+        RECINTO_INCORRECTO = "recinto_incorrecto", "Recinto incorrecto"
+        NO_AUTORIZADO = "no_autorizado", "Usuario no autorizado"
+        INACTIVO = "inactivo", "Persona o recinto inactivo"
+        IDENTIDAD_NO_CONFIRMADA = (
+            "identidad_no_confirmada",
+            "Identidad no confirmada"
+        )
+        EXITOSO = "exitoso", "Operación exitosa"
+        ERROR = "error", "Error de operación"
+
+    autorizacion = models.ForeignKey(
+        AutorizacionAcceso,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="eventos",
+        verbose_name="Autorización"
+    )
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="eventos_acceso_qr",
+        verbose_name="Usuario responsable"
+    )
+
+    guardia = models.ForeignKey(
+        "guardias.Guardia",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="eventos_qr",
+        verbose_name="Guardia"
+    )
+
+    recinto = models.ForeignKey(
+        Recinto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="eventos_qr",
+        verbose_name="Recinto"
+    )
+
+    accion = models.CharField(
+        max_length=20,
+        choices=Accion.choices,
+        verbose_name="Acción"
+    )
+
+    resultado = models.CharField(
+        max_length=30,
+        choices=Resultado.choices,
+        verbose_name="Resultado"
+    )
+
+    detalle = models.CharField(
+        max_length=500,
+        blank=True,
+        verbose_name="Detalle"
+    )
+
+    fecha_hora = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Fecha y hora"
+    )
+
+    def __str__(self):
+        return (
+            f"{self.get_accion_display()} - "
+            f"{self.get_resultado_display()}"
+        )
+
+    class Meta:
+        verbose_name = "Evento de acceso QR"
+        verbose_name_plural = "Eventos de acceso QR"
+
+        ordering = ["-fecha_hora"]
+
+        indexes = [
+            models.Index(fields=["recinto", "fecha_hora"]),
+            models.Index(fields=["resultado", "fecha_hora"]),
+        ]
