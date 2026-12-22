@@ -2,7 +2,14 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin
 from unfold.decorators import display
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import FileResponse
 
+from .services.autorizaciones import (
+    emitir_qr,
+    revocar_autorizacion,
+)
 from .models import (
     Recinto,
     PersonaAcceso,
@@ -57,6 +64,11 @@ class AutorizacionAccesoAdmin(ModelAdmin):
         "mostrar_estado",
         "mostrar_estado_envio",
         "creada_por",
+    )
+    actions = (
+        "generar_qr",
+        "regenerar_qr",
+        "revocar_qr",
     )
 
     list_filter = ("recinto", "estado_envio", "vigencia_desde")
@@ -147,6 +159,118 @@ class AutorizacionAccesoAdmin(ModelAdmin):
             },
         ),
     )
+
+    @admin.action(
+        description="Revocar autorización de acceso",
+        permissions=["change"],
+    )
+    def revocar_qr(self, request, queryset):
+
+        if queryset.count() != 1:
+            self.message_user(
+                request,
+                "Debes seleccionar exactamente una autorización.",
+                level=messages.WARNING,
+            )
+            return
+
+        autorizacion = queryset.first()
+
+        if not self.has_change_permission(
+                request,
+                autorizacion,
+        ):
+            raise PermissionDenied
+
+        try:
+            revocar_autorizacion(
+                autorizacion_id=autorizacion.pk,
+                usuario=request.user,
+            )
+
+        except ValidationError as exc:
+            self.message_user(
+                request,
+                " ".join(exc.messages),
+                level=messages.ERROR,
+            )
+            return
+
+        self.message_user(
+            request,
+            "Autorización revocada correctamente.",
+            level=messages.SUCCESS,
+        )
+
+    @admin.action(
+        description="Generar y descargar QR",
+        permissions=["change"],
+    )
+    def generar_qr(self, request, queryset):
+        return self._procesar_emision_qr(
+            request,
+            queryset,
+            reemitir=False,
+        )
+
+    @admin.action(
+        description="Regenerar QR (invalida el anterior)",
+        permissions=["change"],
+    )
+    def regenerar_qr(self, request, queryset):
+        return self._procesar_emision_qr(
+            request,
+            queryset,
+            reemitir=True,
+        )
+
+    def _procesar_emision_qr(
+            self,
+            request,
+            queryset,
+            *,
+            reemitir=False,
+    ):
+        if queryset.count() != 1:
+            self.message_user(
+                request,
+                "Debes seleccionar exactamente una autorización.",
+                level=messages.WARNING,
+            )
+            return None
+
+        autorizacion = queryset.first()
+
+        if not self.has_change_permission(request, autorizacion):
+            raise PermissionDenied
+
+        try:
+            imagen = emitir_qr(
+                autorizacion_id=autorizacion.pk,
+                usuario=request.user,
+                reemitir=reemitir,
+            )
+
+        except ValidationError as exc:
+            self.message_user(
+                request,
+                " ".join(exc.messages),
+                level=messages.ERROR,
+            )
+            return None
+
+        imagen.seek(0)
+
+        response = FileResponse(
+            imagen,
+            as_attachment=True,
+            filename=f"orion_qr_{autorizacion.pk}.png",
+            content_type="image/png",
+        )
+
+        response["Cache-Control"] = "no-store, private"
+
+        return response
 
     @display(
         description="Estado",
