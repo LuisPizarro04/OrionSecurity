@@ -9,12 +9,15 @@ class PersonaAccesoSerializer(serializers.ModelSerializer):
 
 
 class RegistroAccesoSerializer(serializers.ModelSerializer):
+    persona = PersonaAccesoSerializer()
+
     class Meta:
         model = RegistroAcceso
         fields = '__all__'
 
 
 class RegistroVehiculoSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = RegistroVehiculo
         fields = '__all__'

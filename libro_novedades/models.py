@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class NovedadDiaria(models.Model):
+    titulo = models.CharField(max_length=150, verbose_name="Titulo")
     fecha = models.DateField(auto_now_add=True, verbose_name="Fecha")
     descripcion = models.TextField(verbose_name="Descripción de la novedad")
     reportado_por = models.CharField(max_length=100, verbose_name="Reportado por")
@@ -24,7 +25,8 @@ class ReporteIncidente(models.Model):
         ('resuelto', 'Resuelto'),
     ]
 
-    fecha_reporte = models.DateTimeField(auto_now_add=True, verbose_name="Fecha del reporte")
+    titulo = models.CharField(max_length=150, verbose_name="Titulo")
+    fecha_reporte = models.DateField(auto_now_add=True, verbose_name="Fecha del reporte")
     descripcion = models.TextField(verbose_name="Descripción del incidente")
     reportado_por = models.CharField(max_length=100, verbose_name="Reportado por")
     estado = models.CharField(max_length=15, choices=ESTADO_CHOICES, default='pendiente',
@@ -43,6 +45,7 @@ class ReporteIncidente(models.Model):
 
 
 class ReporteGeneral(models.Model):
+    titulo = models.CharField(max_length=150, verbose_name="Titulo")
     fecha = models.DateField(auto_now_add=True, verbose_name="Fecha del reporte")
     resumen = models.TextField(verbose_name="Resumen del día")
     elaborado_por = models.CharField(max_length=100, verbose_name="Elaborado por")

@@ -1,11 +1,48 @@
-osecurity-env
-# Ignorar todos el contenido de las carpetas migrations
-**/migrations/*
+# Python
+__pycache__/
+*.py[cod]
 
-# Exceptuar el archivo _init_.py
-!**/migrations/_init_.py
+# Entornos virtuales
+osecurity-env/
+.venv/
+venv/
+env/
 
-# Ignorar el archivo de base de datos SQLite
-db.sqlite3
-.idea
-_pycache_/
+# PyCharm
+.idea/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Base de datos SQLite
+*.sqlite3
+!/db.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Django - Archivos generados
+media/
+staticfiles/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+logs/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos adjuntos generados durante las pruebas
+/incidentes/
+/novedades/
+/reportes_generales/
+
+# Las migraciones de Django deben versionarse.

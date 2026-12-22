@@ -9,8 +9,6 @@ class PersonaAcceso(models.Model):
         ('visitante', 'Visitante'),
     ]
 
-
-
     nombre = models.CharField(max_length=100, verbose_name="Nombre")
     identificacion = models.CharField(max_length=50, unique=True, verbose_name="Número de identificación")
     tipo_persona = models.CharField(max_length=10, choices=TIPO_PERSONA_CHOICES, verbose_name="Tipo de persona")
@@ -65,14 +63,24 @@ class RegistroVehiculo(models.Model):
         ('visita_general', 'Visita general'),
 
     ]
-    persona = models.ForeignKey(PersonaAcceso, on_delete=models.CASCADE, verbose_name="Conductor")
+
+    TIPO_VEHICULO_CHOICES = [
+        ('automovil', 'Automóvil'),
+        ('camioneta', 'Camioneta'),
+        ('camion', 'Camión'),
+        ('moto', 'Motocicleta'),
+        ('maquinaria', 'Maquinaria Pesada'),
+        ('otro', 'Otro'),
+    ]
+    persona = models.CharField(max_length=200, verbose_name="Conductor")
+    empresa = models.CharField(max_length=200,blank=True, null=True, verbose_name="Empresa")
     motivo_visita = models.CharField(max_length=17, choices=MOTIVO_VISITA, verbose_name="Motivo Visita")
-    comentario = models.TextField(verbose_name="Comentario")
     patente = models.CharField(max_length=10, verbose_name="Patente del vehículo")
-    tipo_vehiculo = models.CharField(max_length=50, verbose_name="Tipo de vehículo")
+    tipo_vehiculo = models.CharField(max_length=50, choices=TIPO_VEHICULO_CHOICES, verbose_name="Tipo de vehículo")
     fecha_hora_entrada = models.DateTimeField(auto_now_add=True, verbose_name="Fecha y hora de entrada")
     fecha_hora_salida = models.DateTimeField(blank=True, null=True, verbose_name="Fecha y hora de salida")
     autorizado_por = models.CharField(max_length=100, blank=True, null=True, verbose_name="Autorizado por")
+    comentario = models.TextField(verbose_name="Comentario")
 
     def __str__(self):
         return f"{self.patente} - Entrada: {self.fecha_hora_entrada}"
