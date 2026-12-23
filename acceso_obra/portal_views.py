@@ -54,3 +54,14 @@ def dashboard(request):
         "jornada": evaluar_jornada(guardia.recinto_asignado),
         "resumen": obtener_movimientos_activos(request.user)["resumen"],
     })
+
+
+@never_cache
+@require_safe
+def escaner(request):
+    if not request.user.is_authenticated:
+        return redirect("portal-login")
+    guardia = obtener_guardia(request.user)
+    if guardia is None:
+        return render(request, "acceso_obra/acceso_denegado.html", status=403)
+    return render(request, "acceso_obra/escaner.html", {"guardia": guardia, "recinto": guardia.recinto_asignado})

@@ -1,0 +1,16 @@
+{% extends 'acceso_obra/base_guardia.html' %}{% load static %}
+{% block title %}Escáner QR | OrionSecurity{% endblock %}
+{% block content %}
+<a href="{% url 'portal-dashboard' %}" class="btn btn-outline-secondary mb-3">← Volver al panel</a>
+<section class="panel scanner-panel" id="scanner" data-validar="{% url 'qr-validar' %}" data-confirmar="{% url 'qr-confirmar' %}">
+{% csrf_token %}<div class="eyebrow">AUTORIZACIONES · {{ recinto.nombre }}</div><h1>Escanear código QR</h1>
+<p class="muted">Apunta la cámara al código del colaborador.</p>
+<button id="start" type="button" class="btn btn-primary w-100">Activar cámara</button>
+<div id="reader" class="scanner-reader"></div>
+<p id="scan-status" role="status" aria-live="polite">Cámara desactivada.</p>
+<section id="details" hidden><h2>Verificar identidad</h2><dl class="scanner-details"><dt>Nombre</dt><dd id="nombre"></dd><dt>Identificación (últimos caracteres)</dt><dd id="identificacion"></dd><dt>Empresa</dt><dd id="empresa"></dd><dt>Motivo</dt><dd id="motivo"></dd><dt>Vigencia hasta</dt><dd id="vigencia"></dd></dl>
+<label class="form-check mb-3"><input type="checkbox" class="form-check-input" id="identity"> He comprobado la identidad del colaborador.</label>
+<button id="confirm" type="button" class="btn btn-success w-100" disabled>Confirmar ingreso</button></section>
+<button id="reset" type="button" class="btn btn-outline-secondary w-100 mt-2" hidden>Cancelar / escanear otro QR</button>
+</section>{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script><script src="{% static 'acceso_obra/js/escaner.js' %}" defer></script>{% endblock %}

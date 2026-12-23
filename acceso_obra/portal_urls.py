@@ -5,5 +5,6 @@ urlpatterns = [
     path("", portal_views.inicio, name="portal-inicio"),
     path("login/", portal_views.iniciar_sesion, name="portal-login"),
     path("logout/", portal_views.cerrar_sesion, name="portal-logout"),
+    path("guardia/escaner/", portal_views.escaner, name="portal-escaner"),
     path("guardia/", portal_views.dashboard, name="portal-dashboard"),
 ]
