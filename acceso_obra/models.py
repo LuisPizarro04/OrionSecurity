@@ -148,7 +148,9 @@ class AutorizacionAcceso(models.Model):
 
     class EstadoEnvio(models.TextChoices):
         PENDIENTE = "pendiente", "Pendiente"
-        ENVIADO = "enviado", "Enviado"
+        PROCESANDO = "procesando", "Procesando"
+        ENVIADO = "enviado", "Aceptado por Meta"
+        INCIERTO = "incierto", "Resultado incierto"
         ERROR = "error", "Error de envío"
 
     id = models.UUIDField(
@@ -627,3 +629,41 @@ class EventoAccesoQR(models.Model):
             models.Index(fields=["recinto", "fecha_hora"]),
             models.Index(fields=["resultado", "fecha_hora"]),
         ]
+
+
+class IntentoEnvioWhatsApp(models.Model):
+    class Estado(models.TextChoices):
+        PROCESANDO = "procesando", "Procesando"
+        SIMULADO = "simulado", "Simulado"
+        ACEPTADO = "aceptado", "Aceptado por Meta"
+        RECHAZADO = "rechazado", "Rechazado"
+        INCIERTO = "incierto", "Resultado incierto"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    autorizacion = models.ForeignKey(AutorizacionAcceso, on_delete=models.PROTECT,
+                                     related_name="intentos_whatsapp")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                related_name="intentos_whatsapp_orion")
+    simulacion = models.BooleanField(default=True)
+    estado = models.CharField(max_length=15, choices=Estado.choices, default=Estado.PROCESANDO)
+    telefono_final = models.CharField(max_length=4, blank=True)
+    codigo = models.CharField(max_length=50, blank=True)
+    http_status = models.PositiveSmallIntegerField(null=True, blank=True)
+    meta_codigo = models.IntegerField(null=True, blank=True)
+    meta_subcodigo = models.IntegerField(null=True, blank=True)
+    whatsapp_message_id = models.CharField(max_length=255, blank=True)
+    creado_at = models.DateTimeField(auto_now_add=True)
+    finalizado_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Intento de envío WhatsApp"
+        verbose_name_plural = "Intentos de envío WhatsApp"
+        ordering = ["-creado_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["autorizacion"],
+                condition=Q(simulacion=False, estado="procesando"),
+                name="qr_envio_real_procesando_uniq")
+        ]
+
+    def __str__(self):
+        return f"{self.id} · {self.get_estado_display()}"

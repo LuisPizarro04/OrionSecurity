@@ -1,5 +1,9 @@
 
 from django.contrib import admin
+from django.conf import settings
+from django.db import IntegrityError, OperationalError
+from django.template.response import TemplateResponse
+from .services.whatsapp import enviar_autorizacion
 from unfold.admin import ModelAdmin
 from unfold.decorators import display
 from django.contrib import messages
@@ -19,6 +23,7 @@ from .models import (
     RegistroAcceso,
     RegistroVehiculo,
     EventoAccesoQR,
+    IntentoEnvioWhatsApp,
 )
 
 
@@ -93,6 +98,8 @@ class AutorizacionAccesoAdmin(ModelAdmin):
         "generar_qr",
         "regenerar_qr",
         "revocar_qr",
+        "simular_whatsapp",
+        "enviar_whatsapp",
     )
 
     list_filter = ("recinto", "estado_envio", "vigencia_desde")
@@ -183,6 +190,69 @@ class AutorizacionAccesoAdmin(ModelAdmin):
             },
         ),
     )
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if not settings.ORION_WHATSAPP_REAL_ENABLED:
+            actions.pop("enviar_whatsapp", None)
+        return actions
+
+    @admin.action(description="Simular envío WhatsApp (sin enviar)", permissions=["change"])
+    def simular_whatsapp(self, request, queryset):
+        return self._procesar_whatsapp(request, queryset, simular=True)
+
+    @admin.action(description="Enviar QR por WhatsApp", permissions=["change"])
+    def enviar_whatsapp(self, request, queryset):
+        if not settings.ORION_WHATSAPP_REAL_ENABLED:
+            raise PermissionDenied("Los envíos reales están deshabilitados.")
+        if queryset.count() > 10:
+            self.message_user(request, "Selecciona hasta 10 autorizaciones por lote.", messages.WARNING)
+            return
+        if request.POST.get("confirmar_envio") != "si":
+            autorizaciones = list(queryset.select_related("persona", "recinto"))
+            return TemplateResponse(request,
+                "admin/acceso_obra/autorizacionacceso/confirmar_whatsapp.html",
+                {**self.admin_site.each_context(request), "opts": self.model._meta,
+                 "title": "Confirmar envío de QR por WhatsApp", "autorizaciones": autorizaciones})
+        return self._procesar_whatsapp(request, queryset, simular=False)
+
+    def _procesar_whatsapp(self, request, queryset, *, simular):
+        if queryset.count() > 10:
+            self.message_user(request, "Selecciona hasta 10 autorizaciones por lote.", messages.WARNING)
+            return
+        autorizaciones = list(queryset.order_by("pk"))
+        if any(not self.has_change_permission(request, obj) for obj in autorizaciones):
+            raise PermissionDenied
+        exitos = 0
+        omitidas = 0
+        fallos = 0
+        sin_procesar = 0
+        for i, obj in enumerate(autorizaciones):
+            try:
+                intento = enviar_autorizacion(obj.pk, request.user, simular=simular)
+            except ValidationError as exc:
+                omitidas += 1
+                self.message_user(request, f"{obj.pk}: " + " ".join(exc.messages), messages.WARNING)
+                continue
+            except (IntegrityError, OperationalError):
+                fallos += 1
+                sin_procesar = len(autorizaciones) - i - 1
+                self.message_user(request, "Conflicto de base de datos. Comprueba el historial antes de reintentar.",
+                                  messages.ERROR)
+                break
+            if intento.estado in (IntentoEnvioWhatsApp.Estado.SIMULADO,
+                                   IntentoEnvioWhatsApp.Estado.ACEPTADO):
+                exitos += 1
+            else:
+                fallos += 1
+                sin_procesar = len(autorizaciones) - i - 1
+                self.message_user(request, f"Intento {intento.pk}: {intento.get_estado_display()} ({intento.codigo}). "
+                                  "Se detuvo el lote; revisa el historial antes de continuar.", messages.ERROR)
+                break
+        self.message_user(request,
+            f"{'Simulados' if simular else 'Aceptados por Meta'}: {exitos}. Omitidos: {omitidas}. "
+            f"Fallos: {fallos}. No procesados: {sin_procesar}.",
+            messages.SUCCESS if not (fallos or omitidas) else messages.WARNING)
 
     @admin.action(
         description="Revocar autorización de acceso",
@@ -316,7 +386,9 @@ class AutorizacionAccesoAdmin(ModelAdmin):
         description="WhatsApp",
         label={
             "Pendiente": "warning",
-            "Enviado": "success",
+            "Aceptado por Meta": "success",
+            "Procesando": "info",
+            "Resultado incierto": "danger",
             "Error de envío": "danger",
         },
     )
@@ -495,3 +567,22 @@ class EventoAccesoQRAdmin(ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+
+
+@admin.register(IntentoEnvioWhatsApp)
+class IntentoEnvioWhatsAppAdmin(ModelAdmin):
+    list_display = ("id", "autorizacion", "usuario", "simulacion", "estado", "codigo",
+                    "telefono_final", "creado_at", "finalizado_at")
+    list_select_related = ("autorizacion__persona", "autorizacion__recinto", "usuario")
+    list_filter = ("estado", "simulacion", "creado_at")
+    search_fields = ("id", "autorizacion__persona__nombre", "whatsapp_message_id", "codigo")
+    readonly_fields = tuple(f.name for f in IntentoEnvioWhatsApp._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

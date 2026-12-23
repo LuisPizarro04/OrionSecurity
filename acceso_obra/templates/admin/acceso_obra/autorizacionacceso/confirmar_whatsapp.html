@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="border rounded-default p-5" style="max-width:1000px">
+    <p class="mb-4">Se solicitará el envío real de un QR personal a cada colaborador indicado. Los QR ya emitidos no se reemplazarán. Comprueba los destinatarios y su autorización para recibir mensajes antes de continuar.</p>
+    <table style="width:100%;text-align:left;border-collapse:collapse">
+        <thead><tr><th>Colaborador</th><th>Recinto</th><th>Vigencia</th><th>Teléfono</th></tr></thead>
+        <tbody>
+        {% for a in autorizaciones %}
+        <tr style="border-bottom:1px solid #9ca3af55"><td class="p-2">{{ a.persona.nombre }}</td><td class="p-2">{{ a.recinto }}</td><td class="p-2">{{ a.vigencia_desde }} – {{ a.vigencia_hasta }}</td><td class="p-2">{{ a.persona.telefono|default:"Sin teléfono" }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <form method="post" class="mt-4">
+        {% csrf_token %}
+        {% for a in autorizaciones %}<input type="hidden" name="_selected_action" value="{{ a.pk }}">{% endfor %}
+        <input type="hidden" name="action" value="enviar_whatsapp">
+        <input type="hidden" name="select_across" value="0">
+        <input type="hidden" name="confirmar_envio" value="si">
+        <button class="bg-primary-600 text-white rounded-default px-4 py-2" type="submit">Confirmar envío real</button>
+        <a class="underline ml-3" href="{% url 'admin:acceso_obra_autorizacionacceso_changelist' %}">Cancelar</a>
+    </form>
+</div>
+{% endblock %}

@@ -61,6 +61,12 @@ def emitir_qr(
         recinto__activo=True,
     )
 
+    # Una regeneración durante un envío podría invalidar el QR entregado.
+    queryset = queryset.exclude(estado_envio__in=[
+        AutorizacionAcceso.EstadoEnvio.PROCESANDO,
+        AutorizacionAcceso.EstadoEnvio.INCIERTO,
+    ])
+
     if reemitir:
         queryset = queryset.filter(
             token_hash__isnull=False

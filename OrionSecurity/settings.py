@@ -267,3 +267,10 @@ WHATSAPP_TEMPLATE_LANGUAGE = os.getenv(
 # ==========================================================
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+
+# OrionSecurity -> Marina (n8n). El modo real debe habilitarse explícitamente.
+ORION_WHATSAPP_WEBHOOK_URL = os.getenv("ORION_WHATSAPP_WEBHOOK_URL", "").strip()
+ORION_WHATSAPP_API_KEY = os.getenv("ORION_WHATSAPP_API_KEY", "").strip()
+ORION_WHATSAPP_REAL_ENABLED = os.getenv("ORION_WHATSAPP_REAL_ENABLED", "False").lower() == "true"
