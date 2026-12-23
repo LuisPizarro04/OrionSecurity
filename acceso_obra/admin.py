@@ -5,6 +5,8 @@ from unfold.decorators import display
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse
+from django.urls import path
+from .importacion_admin import vista_importacion, descargar_plantilla
 
 from .services.autorizaciones import (
     emitir_qr,
@@ -65,6 +67,19 @@ class PersonaAccesoAdmin(ModelAdmin):
 
 @admin.register(AutorizacionAcceso)
 class AutorizacionAccesoAdmin(ModelAdmin):
+    change_list_template = "admin/acceso_obra/autorizacionacceso/change_list.html"
+
+    def get_urls(self):
+        return [
+            path("importar/", self.admin_site.admin_view(self.importar_excel),
+                 name="acceso_obra_autorizacionacceso_importar"),
+            path("plantilla/", self.admin_site.admin_view(descargar_plantilla),
+                 name="acceso_obra_autorizacionacceso_plantilla"),
+        ] + super().get_urls()
+
+    def importar_excel(self, request):
+        return vista_importacion(self, request)
+
     list_display = (
         "persona",
         "recinto",
@@ -479,3 +494,4 @@ class EventoAccesoQRAdmin(ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+

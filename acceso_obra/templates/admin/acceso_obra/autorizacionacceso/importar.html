@@ -1,0 +1,64 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="space-y-6" style="max-width:1100px">
+    <p><a class="text-primary-600 underline" href="{{ url_lista }}">← Volver a autorizaciones</a></p>
+    {% if not filas %}
+    <div class="border rounded-default p-5 space-y-3">
+        <p>Descarga la plantilla y completa las columnas RUT, Nombre y Teléfono. Para nuevos registros, se creará un colaborador interno. Los datos de personas existentes se conservan; si no tienen teléfono se puede completar desde el Excel.</p>
+        <p><a class="text-primary-600 underline" href="{{ url_plantilla }}">Descargar plantilla Excel</a></p>
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+            <div class="space-y-1">
+                <label class="font-medium block" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <div class="border rounded-default p-2">{{ field }}</div>
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+            <button class="bg-primary-600 text-white rounded-default px-4 py-2" type="submit" name="accion" value="preview">Revisar archivo</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="border rounded-default p-5 space-y-3">
+        <h2 class="font-semibold text-lg">Vista previa · {{ filas|length }} colaboradores</h2>
+        <p>{{ recinto }} · {{ fecha }} · {{ hora_inicio|time:"H:i" }}–{{ hora_fin|time:"H:i" }}</p>
+        <p>{{ motivo }}</p>
+        <p>No se generarán códigos QR ni se enviarán mensajes en esta operación.</p>
+        {% if not preview %}<p class="text-red-600 font-semibold">Corrige las filas con errores y vuelve a cargar el Excel. No se guardará ninguna fila.</p>{% endif %}
+        <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;text-align:left">
+            <thead><tr><th>Fila</th><th>RUT</th><th>Nombre</th><th>Teléfono</th><th>Resultado</th></tr></thead>
+            <tbody>
+            {% for fila in filas %}
+            <tr style="border-bottom:1px solid #9ca3af55">
+                <td class="p-2">{{ fila.fila }}</td><td class="p-2">{{ fila.rut }}</td>
+                <td class="p-2">{{ fila.nombre }}</td><td class="p-2">{{ fila.telefono|default:"Sin teléfono" }}</td>
+                <td class="p-2">
+                    {% if fila.error %}<span class="text-red-600">{{ fila.error }}</span>
+                    {% else %}
+                        {% if fila.accion == "nueva" %}Nuevo colaborador
+                        {% elif fila.accion == "completar_telefono" %}Existente · completar teléfono
+                        {% else %}Existente{% endif %}
+                        {% if fila.aviso %}<p class="text-amber-600">{{ fila.aviso }}</p>{% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if preview %}
+        <form method="post" class="space-y-2">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="confirmar">
+            <input type="hidden" name="preview" value="{{ preview }}">
+            <button type="submit" class="bg-primary-600 text-white rounded-default px-4 py-2">Confirmar creación de {{ filas|length }} autorizaciones</button>
+            <p>La vista previa es válida durante 15 minutos.</p>
+        </form>
+        {% endif %}
+        <p><a class="underline text-primary-600" href="{{ url_importar }}">Cancelar y cargar otro archivo</a></p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
