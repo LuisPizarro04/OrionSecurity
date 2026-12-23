@@ -26,6 +26,8 @@ class RecintoAdmin(ModelAdmin):
         "nombre",
         "codigo",
         "direccion",
+        "hora_apertura",
+        "hora_cierre",
         "activo",
     )
     list_filter = ("activo",)
@@ -40,11 +42,17 @@ class PersonaAccesoAdmin(ModelAdmin):
         "nombre",
         "identificacion",
         "tipo_persona",
+        "es_interno",
         "empresa",
         "telefono",
         "activo",
     )
-    list_filter = ("tipo_persona", "activo", "empresa")
+
+    list_filter = (
+        "tipo_persona",
+        "es_interno",
+        "activo",
+    )
     search_fields = (
         "nombre",
         "identificacion",
@@ -336,6 +344,7 @@ class RegistroAccesoAdmin(ModelAdmin):
         "motivo_visita",
         "fecha_hora_entrada",
         "fecha_hora_salida",
+        "guardia_salida",
         "metodo_verificacion",
         "autorizado_por",
     )
@@ -380,17 +389,37 @@ class RegistroAccesoAdmin(ModelAdmin):
 class RegistroVehiculoAdmin(ModelAdmin):
     list_display = (
         "persona",
-        "motivo_visita",
         "patente",
         "tipo_vehiculo",
+        "es_interno",
+        "recinto",
+        "guardia",
+        "motivo_visita",
         "fecha_hora_entrada",
         "fecha_hora_salida",
+        "guardia_salida",
         "autorizado_por",
     )
 
-    list_filter = ("tipo_vehiculo",)
+    list_filter = (
+        "recinto",
+        "es_interno",
+        "tipo_vehiculo",
+        "motivo_visita",
+        "fecha_hora_entrada",
+    )
 
-    search_fields = ("persona", "patente")
+    search_fields = (
+        "persona",
+        "patente",
+        "empresa",
+    )
+
+    autocomplete_fields = (
+        "recinto",
+        "guardia",
+        "guardia_salida",
+    )
 
     ordering = ("-fecha_hora_entrada",)
 

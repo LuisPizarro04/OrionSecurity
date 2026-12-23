@@ -32,8 +32,10 @@ class RegistroAccesoSerializer(serializers.ModelSerializer):
         read_only_fields = (
             "autorizacion",
             "guardia",
+            "guardia_salida",
             "recinto",
             "fecha_hora_entrada",
+            "fecha_hora_salida",
         )
 
     def validate_metodo_verificacion(self, value):
@@ -51,6 +53,14 @@ class RegistroVehiculoSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegistroVehiculo
         fields = "__all__"
+
+        read_only_fields = (
+            "recinto",
+            "guardia",
+            "guardia_salida",
+            "fecha_hora_entrada",
+            "fecha_hora_salida",
+        )
 
 
 # SERIALIZADORES PARA CONTROL DE ACCESO QR

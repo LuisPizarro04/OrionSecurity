@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from datetime import time
 
 class Recinto(models.Model):
     nombre = models.CharField(
@@ -28,6 +29,26 @@ class Recinto(models.Model):
         auto_now_add=True,
         verbose_name="Fecha de creación"
     )
+    hora_apertura = models.TimeField(
+        default=time(7, 0),
+        verbose_name="Inicio jornada habitual"
+    )
+
+    hora_cierre = models.TimeField(
+        default=time(19, 0),
+        verbose_name="Fin jornada habitual"
+    )
+
+    def clean(self):
+        super().clean()
+
+        if self.hora_apertura >= self.hora_cierre:
+            raise ValidationError({
+                "hora_cierre": (
+                    "La hora de cierre debe ser posterior "
+                    "a la hora de apertura."
+                )
+            })
 
     def __str__(self):
         return self.nombre
@@ -58,6 +79,12 @@ class PersonaAcceso(models.Model):
     activo = models.BooleanField(
         default=True,
         verbose_name="Activo"
+    )
+
+    es_interno = models.BooleanField(
+        default=False,
+        verbose_name="Personal interno",
+        help_text="Indica si pertenece a nuestra organización."
     )
 
     def __str__(self):
@@ -234,6 +261,7 @@ class RegistroAcceso(models.Model):
         ('qr', 'Código QR'),
         ('pin', 'PIN'),
         ('credencial', 'Credencial'),
+        ('manual', 'Registro manual'),
     ]
     MOTIVO_VISITA = [
         ('entrevista', 'Entrevista'),
@@ -281,6 +309,14 @@ class RegistroAcceso(models.Model):
         related_name="registros_acceso",
         verbose_name="Recinto"
     )
+    guardia_salida = models.ForeignKey(
+        "guardias.Guardia",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="salidas_personas",
+        verbose_name="Guardia que registra salida"
+    )
 
     def __str__(self):
         return f"{self.persona} - Entrada: {self.fecha_hora_entrada}"
@@ -297,7 +333,7 @@ class RegistroVehiculo(models.Model):
         ('contratacion', 'Contratación'),
         ('entrega_material', 'Entrega material'),
         ('visita_general', 'Visita general'),
-
+        ('trabajo_autorizado', 'Trabajo autorizado'),
     ]
 
     TIPO_VEHICULO_CHOICES = [
@@ -310,13 +346,48 @@ class RegistroVehiculo(models.Model):
     ]
     persona = models.CharField(max_length=200, verbose_name="Conductor")
     empresa = models.CharField(max_length=200,blank=True, null=True, verbose_name="Empresa")
-    motivo_visita = models.CharField(max_length=17, choices=MOTIVO_VISITA, verbose_name="Motivo Visita")
+    motivo_visita = models.CharField(
+        max_length=30,
+        choices=MOTIVO_VISITA,
+        verbose_name="Motivo Visita"
+    )
     patente = models.CharField(max_length=10, verbose_name="Patente del vehículo")
     tipo_vehiculo = models.CharField(max_length=50, choices=TIPO_VEHICULO_CHOICES, verbose_name="Tipo de vehículo")
     fecha_hora_entrada = models.DateTimeField(auto_now_add=True, verbose_name="Fecha y hora de entrada")
     fecha_hora_salida = models.DateTimeField(blank=True, null=True, verbose_name="Fecha y hora de salida")
     autorizado_por = models.CharField(max_length=100, blank=True, null=True, verbose_name="Autorizado por")
     comentario = models.TextField(verbose_name="Comentario")
+    es_interno = models.BooleanField(
+        default=False,
+        verbose_name="Vehículo de la organización"
+    )
+
+    recinto = models.ForeignKey(
+        Recinto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registros_vehiculos",
+        verbose_name="Recinto"
+    )
+
+    guardia = models.ForeignKey(
+        "guardias.Guardia",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ingresos_vehiculos",
+        verbose_name="Guardia que registra ingreso"
+    )
+
+    guardia_salida = models.ForeignKey(
+        "guardias.Guardia",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="salidas_vehiculos",
+        verbose_name="Guardia que registra salida"
+    )
 
     def __str__(self):
         return f"{self.patente} - Entrada: {self.fecha_hora_entrada}"
