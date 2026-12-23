@@ -15,9 +15,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from acceso_obra import urls
 
 urlpatterns = [
+    path("", include("acceso_obra.portal_urls")),
     path('admin/', admin.site.urls),
     path('api/v1/acceso_obra/', include('acceso_obra.urls')),
     path('api/v1/guardias/', include('guardias.urls')),

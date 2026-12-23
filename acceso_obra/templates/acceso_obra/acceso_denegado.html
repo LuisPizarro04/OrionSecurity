@@ -1,0 +1,2 @@
+{% extends 'acceso_obra/base_guardia.html' %}
+{% block content %}<section class="panel"><h1>Acceso denegado</h1><p>No tienes un perfil de guardia con recinto habilitado. Contacta a administración.</p><form method="post" action="{% url 'portal-logout' %}">{% csrf_token %}<button class="btn btn-primary">Volver al inicio de sesión</button></form></section>{% endblock %}

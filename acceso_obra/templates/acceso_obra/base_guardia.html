@@ -1,0 +1,17 @@
+{% load static %}
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}OrionSecurity{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="{% static 'acceso_obra/css/guardia.css' %}">
+</head>
+<body>
+<header class="topbar"><div class="shell topbar-inner"><div><strong>ORION<span>SECURITY</span></strong><small>CONTROL DE ACCESO</small></div>
+{% if request.user.is_authenticated %}<form method="post" action="{% url 'portal-logout' %}">{% csrf_token %}<button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button></form>{% endif %}</div></header>
+<main class="shell content">{% block content %}{% endblock %}</main>
+<footer class="shell footer">OrionSecurity · Portal operativo</footer>
+{% block scripts %}{% endblock %}
+</body></html>

@@ -1,0 +1,11 @@
+{% extends 'acceso_obra/base_guardia.html' %}{% load static %}
+{% block title %}Panel del guardia | OrionSecurity{% endblock %}
+{% block content %}
+<section class="welcome"><div class="eyebrow">RECINTO ASIGNADO</div><h1>{{ recinto.nombre }}</h1><p class="muted">Guardia: {{ request.user.get_full_name|default:request.user.username }}</p><span class="schedule {% if jornada.es_habitual %}normal{% endif %}">{{ jornada.detalle }}</span></section>
+<section class="metrics" aria-label="Ingresos activos"><div class="panel"><div class="muted">Personas registradas dentro</div><strong class="number" id="personas">{{ resumen.personas_dentro }}</strong></div><div class="panel"><div class="muted">Vehículos registrados dentro</div><strong class="number" id="vehiculos">{{ resumen.vehiculos_dentro }}</strong></div></section>
+<p class="small muted">Los indicadores incluyen solo ingresos registrados, no la ocupación total del recinto.</p>
+<div class="section-heading"><h2>Control de acceso</h2><button type="button" class="btn btn-outline-secondary btn-sm" id="actualizar" data-url="{% url 'movimientos-activos' %}">Actualizar</button></div><p id="estado" role="status" class="small muted"></p>
+<section class="actions"><div class="scan-panel"><div class="eyebrow">AUTORIZACIONES</div><h2>Escanear código QR</h2><p>Validar ingreso extraordinario.</p><span class="pending">Próxima etapa</span></div>
+<div class="panel"><h2>Ingreso persona</h2><p>Visitas y proveedores.</p><span class="pending">Pendiente</span></div><div class="panel"><h2>Ingreso vehículo</h2><p>Registro de vehículos externos.</p><span class="pending">Pendiente</span></div><div class="panel"><h2>Registrar salida</h2><p>Cerrar un ingreso activo.</p><span class="pending">Pendiente</span></div><div class="panel"><h2>Movimientos del día</h2><p>Consultar entradas y salidas.</p><span class="pending">Pendiente</span></div></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'acceso_obra/js/dashboard.js' %}" defer></script>{% endblock %}
