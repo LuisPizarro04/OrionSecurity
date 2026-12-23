@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from datetime import time
+from django.db.models import Q, F, Value
+from django.db.models.functions import Replace, Upper
 
 class Recinto(models.Model):
     nombre = models.CharField(
@@ -324,7 +326,40 @@ class RegistroAcceso(models.Model):
     class Meta:
         verbose_name = "Registro de Acceso"
         verbose_name_plural = "Registros de Acceso"
-        ordering = ['-fecha_hora_entrada']
+        ordering = ["-fecha_hora_entrada"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["persona", "recinto"],
+                condition=Q(
+                    fecha_hora_salida__isnull=True,
+                    recinto__isnull=False,
+                ),
+                name="persona_ingreso_activo_unico",
+            ),
+            models.CheckConstraint(
+                condition=(
+                        Q(fecha_hora_salida__isnull=True)
+                        | Q(
+                    fecha_hora_salida__gte=F(
+                        "fecha_hora_entrada"
+                    )
+                )
+                ),
+                name="persona_salida_fecha_valida",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["recinto", "fecha_hora_entrada"],
+                name="persona_recinto_entrada_idx",
+            ),
+            models.Index(
+                fields=["recinto", "fecha_hora_salida"],
+                name="persona_recinto_salida_idx",
+            ),
+        ]
 
 
 class RegistroVehiculo(models.Model):
@@ -395,7 +430,54 @@ class RegistroVehiculo(models.Model):
     class Meta:
         verbose_name = "Registro de Vehículo"
         verbose_name_plural = "Registros de Vehículos"
-        ordering = ['-fecha_hora_entrada']
+        ordering = ["-fecha_hora_entrada"]
+
+        constraints = [
+            models.UniqueConstraint(
+                Replace(
+                    Replace(
+                        Replace(
+                            Upper("patente"),
+                            Value("-"),
+                            Value(""),
+                        ),
+                        Value("."),
+                        Value(""),
+                    ),
+                    Value(" "),
+                    Value(""),
+                ),
+                F("recinto"),
+                condition=Q(
+                    fecha_hora_salida__isnull=True,
+                    recinto__isnull=False,
+                ),
+                name="vehiculo_ingreso_activo_unico",
+            ),
+            models.CheckConstraint(
+                condition=(
+                        Q(fecha_hora_salida__isnull=True)
+                        | Q(
+                    fecha_hora_salida__gte=F(
+                        "fecha_hora_entrada"
+                    )
+                )
+                ),
+                name="vehiculo_salida_fecha_valida",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["recinto", "fecha_hora_entrada"],
+                name="vehiculo_recinto_entrada_idx",
+            ),
+            models.Index(
+                fields=["recinto", "fecha_hora_salida"],
+                name="vehiculo_recinto_salida_idx",
+            ),
+        ]
+
 
 class EventoAccesoQR(models.Model):
 
@@ -409,6 +491,7 @@ class EventoAccesoQR(models.Model):
     class Resultado(models.TextChoices):
         VALIDO = "valido", "QR válido"
         INGRESO_REGISTRADO = "ingreso_registrado", "Ingreso registrado"
+        INGRESO_DUPLICADO = "ingreso_duplicado", "Ingreso activo duplicado"
         INVALIDO = "invalido", "QR inválido"
         NO_ENCONTRADO = "no_encontrado", "QR no encontrado"
         EXPIRADO = "expirado", "QR expirado"

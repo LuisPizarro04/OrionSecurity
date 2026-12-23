@@ -1,4 +1,5 @@
-from django.db import OperationalError
+from django.db import OperationalError, IntegrityError
+from .integridad import conflicto_unicidad
 from acceso_obra.models import RegistroAcceso
 from io import BytesIO
 
@@ -419,6 +420,16 @@ def confirmar_ingreso(
                     registro.fecha_hora_entrada.isoformat()
                 ),
             }
+
+    except IntegrityError as exc:
+        if not conflicto_unicidad(
+            exc, "persona_ingreso_activo_unico",
+            "acceso_obra_registroacceso.persona_id, acceso_obra_registroacceso.recinto_id",
+        ):
+            raise
+
+        # La transacción anterior ya fue revertida, incluido consumida_at.
+        return rechazar(resultado.INGRESO_DUPLICADO, autorizacion)
 
     except OperationalError as exc:
         if "locked" not in str(exc).lower():

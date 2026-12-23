@@ -172,14 +172,25 @@ class ConfirmarQRAPIView(QRBaseAPIView):
         elif resultado["codigo"] == "no_autorizado":
             codigo_http = status.HTTP_403_FORBIDDEN
 
+
         elif resultado["codigo"] in (
-            "utilizado",
-            "revocado",
-            "expirado",
-            "no_vigente",
-            "inactivo",
-            "recinto_incorrecto",
+
+                "utilizado",
+
+                "revocado",
+
+                "expirado",
+
+                "no_vigente",
+
+                "inactivo",
+
+                "recinto_incorrecto",
+
+                "ingreso_duplicado",
+
         ):
+
             codigo_http = status.HTTP_409_CONFLICT
 
         elif resultado["codigo"] == "error":
