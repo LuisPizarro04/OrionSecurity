@@ -65,3 +65,30 @@ def escaner(request):
     if guardia is None:
         return render(request, "acceso_obra/acceso_denegado.html", status=403)
     return render(request, "acceso_obra/escaner.html", {"guardia": guardia, "recinto": guardia.recinto_asignado})
+
+
+from .models import RegistroVehiculo
+
+
+def _pagina_ingreso(request, plantilla):
+    if not request.user.is_authenticated:
+        return redirect("portal-login")
+    guardia = obtener_guardia(request.user)
+    if guardia is None:
+        return render(request, "acceso_obra/acceso_denegado.html", status=403)
+    return render(request, plantilla, {
+        "guardia": guardia, "recinto": guardia.recinto_asignado,
+        "tipos_vehiculo": RegistroVehiculo.TIPO_VEHICULO_CHOICES,
+    })
+
+
+@never_cache
+@require_safe
+def ingreso_persona(request):
+    return _pagina_ingreso(request, "acceso_obra/ingreso_persona.html")
+
+
+@never_cache
+@require_safe
+def ingreso_vehiculo(request):
+    return _pagina_ingreso(request, "acceso_obra/ingreso_vehiculo.html")
