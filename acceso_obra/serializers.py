@@ -87,3 +87,36 @@ class ConfirmarQRSerializer(ValidarQRSerializer):
             )
 
         return value
+
+
+# Solicitudes del portal del guardia
+class BuscarPersonaSerializer(serializers.Serializer):
+    identificacion = serializers.CharField(max_length=50)
+
+
+class IngresoBaseSerializer(serializers.Serializer):
+    motivo_visita = serializers.ChoiceField(choices=(
+        "entrevista", "contratacion", "entrega_material", "visita_general",
+    ))
+    autorizado_por = serializers.CharField(max_length=100)
+    comentario = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class IngresoPersonaSerializer(IngresoBaseSerializer):
+    identificacion = serializers.CharField(max_length=50)
+    nombre = serializers.CharField(max_length=100, required=False)
+    tipo_persona = serializers.ChoiceField(
+        choices=("visitante", "proveedor", "empleado"), required=False,
+    )
+    empresa = serializers.CharField(max_length=100, required=False, allow_blank=True, allow_null=True)
+
+
+class IngresoVehiculoSerializer(IngresoBaseSerializer):
+    patente = serializers.CharField(max_length=30)
+    persona = serializers.CharField(max_length=200)
+    tipo_vehiculo = serializers.ChoiceField(choices=RegistroVehiculo.TIPO_VEHICULO_CHOICES)
+    empresa = serializers.CharField(max_length=200, required=False, allow_blank=True, allow_null=True)
+
+
+class SalidaMovimientoSerializer(serializers.Serializer):
+    registro_id = serializers.IntegerField(min_value=1, max_value=9223372036854775807)

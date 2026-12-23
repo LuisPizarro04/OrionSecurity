@@ -8,6 +8,14 @@ from .views import (
     RegistroVehiculoViewSet,
     ValidarQRAPIView,
     ConfirmarQRAPIView,
+    BuscarPersonaAPIView,
+    IngresoPersonaAPIView,
+    SalidaPersonaAPIView,
+    IngresoVehiculoAPIView,
+    SalidaVehiculoAPIView,
+    MovimientosActivosAPIView,
+    MovimientosHoyAPIView,
+
 )
 
 
@@ -43,5 +51,12 @@ urlpatterns = [
         name="qr-confirmar",
     ),
 
+    path("personas/buscar/", BuscarPersonaAPIView.as_view(), name="persona-buscar"),
+    path("personas/ingreso/", IngresoPersonaAPIView.as_view(), name="persona-ingreso"),
+    path("personas/salida/", SalidaPersonaAPIView.as_view(), name="persona-salida"),
+    path("vehiculos/ingreso/", IngresoVehiculoAPIView.as_view(), name="vehiculo-ingreso"),
+    path("vehiculos/salida/", SalidaVehiculoAPIView.as_view(), name="vehiculo-salida"),
+    path("movimientos/activos/", MovimientosActivosAPIView.as_view(), name="movimientos-activos"),
+    path("movimientos/hoy/", MovimientosHoyAPIView.as_view(), name="movimientos-hoy"),
     path("", include(router.urls)),
 ]

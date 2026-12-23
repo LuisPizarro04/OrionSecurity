@@ -1,3 +1,15 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from rest_framework.exceptions import ValidationError as APIValidationError
+from .serializers import (
+    BuscarPersonaSerializer, IngresoPersonaSerializer,
+    IngresoVehiculoSerializer, SalidaMovimientoSerializer,
+)
+from .services.movimientos import (
+    buscar_persona, registrar_ingreso_persona, registrar_ingreso_vehiculo,
+    registrar_salida_persona, registrar_salida_vehiculo,
+    obtener_movimientos_activos, obtener_movimientos_hoy,
+)
 
 from rest_framework import status, viewsets
 
@@ -205,3 +217,79 @@ class ConfirmarQRAPIView(QRBaseAPIView):
             resultado,
             status=codigo_http,
         )
+
+
+# Endpoints operativos del portal
+
+
+
+class MovimientoBaseAPIView(QRBaseAPIView):
+    def ejecutar(self, servicio, usuario, datos=None):
+        try:
+            resultado = servicio(usuario=usuario, **(datos or {}))
+        except DjangoValidationError as exc:
+            raise APIValidationError(
+                exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            ) from exc
+        except DjangoPermissionDenied as exc:
+            raise PermissionDenied(str(exc)) from exc
+
+        codigo = resultado["codigo"]
+        if resultado["exitoso"]:
+            http = 201 if codigo == "ingreso_registrado" else 200
+        else:
+            http = {
+                "persona_no_encontrada": 404,
+                "registro_no_encontrado": 404,
+                "ingreso_duplicado": 409,
+                "salida_ya_registrada": 409,
+                "fecha_entrada_invalida": 409,
+                "persona_inactiva": 409,
+                "requiere_qr": 409,
+                "no_requiere_registro": 200,
+                "reintentar": 503,
+                "no_autorizado": 403,
+            }.get(codigo, 400)
+        return Response(resultado, status=http)
+
+
+class MovimientoPostAPIView(MovimientoBaseAPIView):
+    def post(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.ejecutar(self.servicio, request.user, serializer.validated_data)
+
+
+class BuscarPersonaAPIView(MovimientoPostAPIView):
+    serializer_class = BuscarPersonaSerializer
+    servicio = staticmethod(buscar_persona)
+
+
+class IngresoPersonaAPIView(MovimientoPostAPIView):
+    serializer_class = IngresoPersonaSerializer
+    servicio = staticmethod(registrar_ingreso_persona)
+
+
+class IngresoVehiculoAPIView(MovimientoPostAPIView):
+    serializer_class = IngresoVehiculoSerializer
+    servicio = staticmethod(registrar_ingreso_vehiculo)
+
+
+class SalidaPersonaAPIView(MovimientoPostAPIView):
+    serializer_class = SalidaMovimientoSerializer
+    servicio = staticmethod(registrar_salida_persona)
+
+
+class SalidaVehiculoAPIView(MovimientoPostAPIView):
+    serializer_class = SalidaMovimientoSerializer
+    servicio = staticmethod(registrar_salida_vehiculo)
+
+
+class MovimientosActivosAPIView(MovimientoBaseAPIView):
+    def get(self, request):
+        return self.ejecutar(obtener_movimientos_activos, request.user)
+
+
+class MovimientosHoyAPIView(MovimientoBaseAPIView):
+    def get(self, request):
+        return self.ejecutar(obtener_movimientos_hoy, request.user)
