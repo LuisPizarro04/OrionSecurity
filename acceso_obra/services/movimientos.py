@@ -18,25 +18,7 @@ from acceso_obra.models import (
 from .autorizaciones import obtener_guardia
 
 
-def normalizar_identificacion(identificacion):
-
-    if not isinstance(identificacion, str):
-        raise ValidationError("Identificación inválida.")
-
-    identificacion = identificacion.strip().upper()
-
-    # Normalizar identificaciones con formato de RUT.
-    if re.fullmatch(r"[0-9.\-\s]+[0-9K]", identificacion):
-        identificacion = re.sub(
-            r"[.\-\s]",
-            "",
-            identificacion,
-        )
-
-    if not identificacion or len(identificacion) > 50:
-        raise ValidationError("Identificación inválida.")
-
-    return identificacion
+from .identificaciones import normalizar_identificacion
 
 
 def exigir_guardia(usuario):
@@ -61,50 +43,9 @@ def respuesta(codigo, exitoso=False, **datos):
 
 
 def obtener_persona(identificacion):
-
-    identificacion = normalizar_identificacion(
-        identificacion
-    )
-
-    queryset = PersonaAcceso.objects.annotate(
-        identificacion_mayuscula=Upper("identificacion")
-    )
-
-    if re.fullmatch(r"[0-9]+[0-9K]", identificacion):
-
-        queryset = queryset.annotate(
-            identificacion_normalizada=Replace(
-                Replace(
-                    Replace(
-                        "identificacion_mayuscula",
-                        Value("."),
-                        Value(""),
-                    ),
-                    Value("-"),
-                    Value(""),
-                ),
-                Value(" "),
-                Value(""),
-            )
-        ).filter(
-            identificacion_normalizada=identificacion
-        )
-
-    else:
-
-        queryset = queryset.filter(
-            identificacion_mayuscula=identificacion
-        )
-
-    coincidencias = list(queryset[:2])
-
-    if len(coincidencias) > 1:
-        raise ValidationError(
-            "Existen identificaciones duplicadas. "
-            "Contacta a administración."
-        )
-
-    return coincidencias[0] if coincidencias else None
+    return PersonaAcceso.objects.filter(
+        identificacion_normalizada=normalizar_identificacion(identificacion)
+    ).first()
 
 
 def datos_persona(persona):
@@ -276,7 +217,12 @@ def registrar_ingreso_persona(
                     activo=True,
                 )
 
-                persona.full_clean()
+                try:
+                    persona.full_clean(validate_unique=False)
+                except ValidationError as exc:
+                    if "identificacion" in exc.message_dict and obtener_persona(identificacion):
+                        return respuesta("reintentar")
+                    raise
                 persona.save()
 
             ingreso_activo = RegistroAcceso.objects.filter(
@@ -315,6 +261,12 @@ def registrar_ingreso_persona(
             "acceso_obra_registroacceso.persona_id, acceso_obra_registroacceso.recinto_id",
         ):
             return respuesta("ingreso_duplicado")
+
+        if conflicto_unicidad(
+            exc, "acceso_obra_personaacceso_identificacion_normalizada_key",
+            "acceso_obra_personaacceso.identificacion_normalizada",
+        ):
+            return respuesta("reintentar")
 
         if conflicto_unicidad(
             exc, "acceso_obra_personaacceso_identificacion_key",

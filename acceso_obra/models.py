@@ -61,7 +61,31 @@ class Recinto(models.Model):
         ordering = ["nombre"]
 
 
+from .services.identificaciones import normalizar_identificacion
+
+
+class PersonaAccesoQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        if {"identificacion", "identificacion_normalizada"} & kwargs.keys():
+            raise ValueError("Modifica la identificación mediante save().")
+        return super().update(**kwargs)
+
+    def bulk_update(self, objs, fields, **kwargs):
+        if {"identificacion", "identificacion_normalizada"} & set(fields):
+            raise ValueError("Modifica la identificación mediante save().")
+        return super().bulk_update(objs, fields, **kwargs)
+
+    def bulk_create(self, objs, **kwargs):
+        if kwargs.get("ignore_conflicts") or kwargs.get("update_conflicts"):
+            raise ValueError("No se permiten operaciones masivas con conflictos.")
+        objs = list(objs)
+        for obj in objs:
+            obj.identificacion_normalizada = normalizar_identificacion(obj.identificacion)
+        return super().bulk_create(objs, **kwargs)
+
+
 class PersonaAcceso(models.Model):
+    objects = PersonaAccesoQuerySet.as_manager()
     TIPO_PERSONA_CHOICES = [
         ('empleado', 'Empleado'),
         ('proveedor', 'Proveedor'),
@@ -70,6 +94,7 @@ class PersonaAcceso(models.Model):
 
     nombre = models.CharField(max_length=100, verbose_name="Nombre")
     identificacion = models.CharField(max_length=50, unique=True, verbose_name="Número de identificación")
+    identificacion_normalizada = models.CharField(max_length=50, unique=True, editable=False)
     tipo_persona = models.CharField(max_length=10, choices=TIPO_PERSONA_CHOICES, verbose_name="Tipo de persona")
     empresa = models.CharField(max_length=100, blank=True, null=True, verbose_name="Empresa (si aplica)")
     telefono = models.CharField(
@@ -88,6 +113,27 @@ class PersonaAcceso(models.Model):
         verbose_name="Personal interno",
         help_text="Indica si pertenece a nuestra organización."
     )
+
+    def clean(self):
+        super().clean()
+        try:
+            self.identificacion_normalizada = normalizar_identificacion(self.identificacion)
+        except ValidationError as exc:
+            raise ValidationError({"identificacion": exc.messages}) from exc
+        if type(self).objects.filter(
+            identificacion_normalizada=self.identificacion_normalizada
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({"identificacion": "Ya existe una persona con esta identificación."})
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "identificacion" in update_fields:
+            self.identificacion_normalizada = normalizar_identificacion(self.identificacion)
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {"identificacion_normalizada"}
+        elif "identificacion_normalizada" in update_fields:
+            raise ValueError("No se permite modificar solo la identificación normalizada.")
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.nombre} - {self.tipo_persona}"

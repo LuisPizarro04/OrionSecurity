@@ -60,6 +60,7 @@ class PersonaAccesoAdmin(ModelAdmin):
         "telefono",
     )
     ordering = ("nombre",)
+    readonly_fields = ("identificacion_normalizada",)
 
 
 @admin.register(AutorizacionAcceso)

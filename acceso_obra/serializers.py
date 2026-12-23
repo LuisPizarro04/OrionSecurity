@@ -1,5 +1,9 @@
 
 from rest_framework import serializers
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
+from .services.identificaciones import normalizar_identificacion
+from .services.integridad import conflicto_unicidad
 
 from .models import (
     PersonaAcceso,
@@ -13,6 +17,36 @@ class PersonaAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = PersonaAcceso
         fields = "__all__"
+        read_only_fields = ("identificacion_normalizada",)
+
+    def validate_identificacion(self, value):
+        try:
+            normalizada = normalizar_identificacion(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages) from exc
+        qs = PersonaAcceso.objects.filter(identificacion_normalizada=normalizada)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Ya existe una persona con esta identificación.")
+        return value
+
+    def _guardar(self, metodo, *args):
+        try:
+            with transaction.atomic():
+                return metodo(*args)
+        except IntegrityError as exc:
+            for campo in ("identificacion", "identificacion_normalizada"):
+                if conflicto_unicidad(exc, f"acceso_obra_personaacceso_{campo}_key",
+                                      f"acceso_obra_personaacceso.{campo}"):
+                    raise serializers.ValidationError({"identificacion": "Ya existe una persona con esta identificación."}) from exc
+            raise
+
+    def create(self, validated_data):
+        return self._guardar(super().create, validated_data)
+
+    def update(self, instance, validated_data):
+        return self._guardar(super().update, instance, validated_data)
 
 
 class RegistroAccesoSerializer(serializers.ModelSerializer):
