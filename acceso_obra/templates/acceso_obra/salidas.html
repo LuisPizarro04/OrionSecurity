@@ -1,0 +1,15 @@
+{% extends 'acceso_obra/base_guardia.html' %}{% load static %}
+{% block title %}Registrar salida | OrionSecurity{% endblock %}
+{% block content %}
+<a class="btn btn-outline-secondary mb-3" href="{% url 'portal-dashboard' %}">← Volver al panel</a>
+<section class="panel" id="movimientos-app" data-mode="activos" data-url="{% url 'movimientos-activos' %}" data-persona="{% url 'persona-salida' %}" data-vehiculo="{% url 'vehiculo-salida' %}">
+{% csrf_token %}
+<div class="eyebrow">CONTROL DE ACCESO · {{ recinto.nombre }}</div>
+<h1>Registrar salida</h1><p id="fecha-movimientos" class="muted"></p>
+<div id="resumen-movimientos" class="metrics mb-3"></div>
+<div class="row g-2 mb-3"><div class="col-12 col-md-6"><label for="buscar-movimiento">Buscar</label><input class="form-control" id="buscar-movimiento" placeholder="Nombre, identificación o patente" type="search"></div><div class="col"><label for="tipo-movimiento">Tipo</label><select class="form-select" id="tipo-movimiento"><option value="">Todos</option><option value="persona">Personas</option><option value="vehiculo">Vehículos</option></select></div></div>
+<button class="btn btn-outline-secondary mb-3" id="recargar-movimientos" type="button">Actualizar</button>
+<p role="status" aria-live="polite" id="estado-movimientos"></p><div id="lista-movimientos"></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'acceso_obra/js/movimientos.js' %}" defer></script>{% endblock %}

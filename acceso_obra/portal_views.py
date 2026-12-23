@@ -92,3 +92,15 @@ def ingreso_persona(request):
 @require_safe
 def ingreso_vehiculo(request):
     return _pagina_ingreso(request, "acceso_obra/ingreso_vehiculo.html")
+
+
+@never_cache
+@require_safe
+def salidas(request):
+    return _pagina_ingreso(request, "acceso_obra/salidas.html")
+
+
+@never_cache
+@require_safe
+def movimientos(request):
+    return _pagina_ingreso(request, "acceso_obra/movimientos.html")

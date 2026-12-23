@@ -8,5 +8,7 @@ urlpatterns = [
     path("guardia/escaner/", portal_views.escaner, name="portal-escaner"),
     path("guardia/personas/ingreso/", portal_views.ingreso_persona, name="portal-ingreso-persona"),
     path("guardia/vehiculos/ingreso/", portal_views.ingreso_vehiculo, name="portal-ingreso-vehiculo"),
+    path("guardia/salidas/", portal_views.salidas, name="portal-salidas"),
+    path("guardia/movimientos/", portal_views.movimientos, name="portal-movimientos"),
     path("guardia/", portal_views.dashboard, name="portal-dashboard"),
 ]
