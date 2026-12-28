@@ -1,0 +1,21 @@
+{% with ruta=request.resolver_match.url_name %}
+<nav class="orion-nav" aria-label="Navegación del guardia">
+    <div class="orion-nav-inner">
+        <a href="{% url 'portal-dashboard' %}" data-nav="inicio"{% if ruta == 'portal-dashboard' %} aria-current="page"{% endif %}>
+            {% include "acceso_obra/icono_portal.html" with icono="inicio" only %}<span>Inicio</span>
+        </a>
+        <a href="{% url 'portal-ingresos' %}" data-nav="ingresos"{% if ruta == 'portal-ingresos' %} aria-current="page"{% elif ruta == 'portal-ingreso-persona' or ruta == 'portal-ingreso-vehiculo' %} aria-current="location"{% endif %}>
+            {% include "acceso_obra/icono_portal.html" with icono="personas" only %}<span>Ingresos</span>
+        </a>
+        <a href="{% url 'portal-escaner' %}" class="orion-nav-qr" data-nav="qr"{% if ruta == 'portal-escaner' %} aria-current="page"{% endif %}>
+            <span class="orion-nav-qr-icon">{% include "acceso_obra/icono_portal.html" with icono="qr" only %}</span><span>QR</span>
+        </a>
+        <a href="{% url 'portal-salidas' %}" data-nav="salidas"{% if ruta == 'portal-salidas' %} aria-current="page"{% endif %}>
+            {% include "acceso_obra/icono_portal.html" with icono="salida" only %}<span>Salidas</span>
+        </a>
+        <a href="{% url 'portal-movimientos' %}" data-nav="historial"{% if ruta == 'portal-movimientos' %} aria-current="page"{% endif %}>
+            {% include "acceso_obra/icono_portal.html" with icono="historial" only %}<span>Historial</span>
+        </a>
+    </div>
+</nav>
+{% endwith %}

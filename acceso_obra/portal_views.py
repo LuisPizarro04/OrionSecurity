@@ -104,3 +104,9 @@ def salidas(request):
 @require_safe
 def movimientos(request):
     return _pagina_ingreso(request, "acceso_obra/movimientos.html")
+
+
+@never_cache
+@require_safe
+def ingresos(request):
+    return _pagina_ingreso(request, "acceso_obra/ingresos.html")

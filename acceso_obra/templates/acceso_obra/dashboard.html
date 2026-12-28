@@ -1,11 +1,40 @@
 {% extends 'acceso_obra/base_guardia.html' %}{% load static %}
 {% block title %}Panel del guardia | OrionSecurity{% endblock %}
 {% block content %}
-<section class="welcome"><div class="eyebrow">RECINTO ASIGNADO</div><h1>{{ recinto.nombre }}</h1><p class="muted">Guardia: {{ request.user.get_full_name|default:request.user.username }}</p><span class="schedule {% if jornada.es_habitual %}normal{% endif %}">{{ jornada.detalle }}</span></section>
-<section class="metrics" aria-label="Ingresos activos"><div class="panel"><div class="muted">Personas registradas dentro</div><strong class="number" id="personas">{{ resumen.personas_dentro }}</strong></div><div class="panel"><div class="muted">Vehículos registrados dentro</div><strong class="number" id="vehiculos">{{ resumen.vehiculos_dentro }}</strong></div></section>
-<p class="small muted">Los indicadores incluyen solo ingresos registrados, no la ocupación total del recinto.</p>
-<div class="section-heading"><h2>Control de acceso</h2><button type="button" class="btn btn-outline-secondary btn-sm" id="actualizar" data-url="{% url 'movimientos-activos' %}">Actualizar</button></div><p id="estado" role="status" class="small muted"></p>
-<section class="actions"><a class="scan-panel scan-link" href="{% url 'portal-escaner' %}"><div class="eyebrow">AUTORIZACIONES</div><h2>Escanear código QR</h2><p>Validar ingreso extraordinario.</p><span class="pending">Abrir cámara →</span></a>
-<a class="panel action-link" href="{% url 'portal-ingreso-persona' %}"><h2>Ingreso persona</h2><p>Visitas y proveedores.</p><span class="pending">Registrar →</span></a><a class="panel action-link" href="{% url 'portal-ingreso-vehiculo' %}"><h2>Ingreso vehículo</h2><p>Registro de vehículos externos.</p><span class="pending">Registrar →</span></a><a class="panel action-link" href="{% url 'portal-salidas' %}"><h2>Registrar salida</h2><p>Cerrar un ingreso activo.</p><span class="pending">Abrir →</span></a><a class="panel action-link" href="{% url 'portal-movimientos' %}"><h2>Movimientos del día</h2><p>Consultar entradas y salidas.</p><span class="pending">Abrir →</span></a></section>
+<div class="orion-dashboard">
+    <section class="orion-intro">
+        <h1>Panel de control</h1>
+        <div class="orion-jornada">
+            <p class="muted mb-0">Guardia: {{ request.user.get_full_name|default:request.user.username }}</p>
+            <span class="schedule {% if jornada.es_habitual %}normal{% endif %}"><span class="orion-status-dot" aria-hidden="true"></span>{{ jornada.detalle }}</span>
+        </div>
+    </section>
+    <section class="metrics orion-metrics" aria-label="Ingresos activos">
+        <div class="panel orion-metric">
+            {% include "acceso_obra/icono_portal.html" with icono="personas" only %}
+            <div class="muted">Personas dentro</div><strong class="number" id="personas">{{ resumen.personas_dentro }}</strong>
+        </div>
+        <div class="panel orion-metric">
+            {% include "acceso_obra/icono_portal.html" with icono="vehiculo" only %}
+            <div class="muted">Vehículos dentro</div><strong class="number" id="vehiculos">{{ resumen.vehiculos_dentro }}</strong>
+        </div>
+    </section>
+    <div class="orion-metric-note">
+        <p class="small muted mb-0">Solo ingresos registrados, no la ocupación total.</p>
+        <button type="button" class="orion-actualizar" id="actualizar" data-url="{% url 'movimientos-activos' %}">{% include "acceso_obra/icono_portal.html" with icono="actualizar" only %}<span>Actualizar</span></button>
+    </div>
+    <p id="estado" role="status" class="small muted orion-dashboard-status" aria-live="polite"></p>
+    <section class="actions orion-actions" aria-label="Control de acceso">
+        <a class="scan-panel scan-link orion-scan" href="{% url 'portal-escaner' %}">
+            <span class="orion-scan-icon">{% include "acceso_obra/icono_portal.html" with icono="qr" only %}</span>
+            <div><h2>Escanear código QR</h2><p>Validar autorización de acceso</p></div>
+            {% include "acceso_obra/icono_portal.html" with icono="chevron" only %}
+        </a>
+        <a class="panel action-link orion-action" href="{% url 'portal-ingreso-persona' %}">{% include "acceso_obra/icono_portal.html" with icono="persona" only %}<h2>Ingreso persona</h2></a>
+        <a class="panel action-link orion-action" href="{% url 'portal-ingreso-vehiculo' %}">{% include "acceso_obra/icono_portal.html" with icono="vehiculo" only %}<h2>Ingreso vehículo</h2></a>
+        <a class="panel action-link orion-action" href="{% url 'portal-salidas' %}">{% include "acceso_obra/icono_portal.html" with icono="salida" only %}<h2>Registrar salida</h2></a>
+        <a class="panel action-link orion-action" href="{% url 'portal-movimientos' %}">{% include "acceso_obra/icono_portal.html" with icono="historial" only %}<h2>Movimientos del día</h2></a>
+    </section>
+</div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'acceso_obra/js/dashboard.js' %}" defer></script>{% endblock %}

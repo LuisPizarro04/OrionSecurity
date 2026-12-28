@@ -1,0 +1,23 @@
+{% extends 'acceso_obra/base_guardia.html' %}
+{% block title %}Registrar ingreso | OrionSecurity{% endblock %}
+{% block content %}
+<section class="orion-ingresos">
+    <h1>Registrar ingreso</h1>
+    <p class="muted">Selecciona el tipo de ingreso.</p>
+    <div class="orion-ingreso-opciones">
+        <a class="panel action-link orion-ingreso-opcion" href="{% url 'portal-ingreso-persona' %}">
+            <span class="orion-ingreso-icon">{% include "acceso_obra/icono_portal.html" with icono="persona" only %}</span>
+            <div><h2>Ingreso de persona</h2><p>Registro manual de visitantes, proveedores y personal externo.</p></div>
+            {% include "acceso_obra/icono_portal.html" with icono="chevron" only %}
+        </a>
+        <a class="panel action-link orion-ingreso-opcion" href="{% url 'portal-ingreso-vehiculo' %}">
+            <span class="orion-ingreso-icon">{% include "acceso_obra/icono_portal.html" with icono="vehiculo" only %}</span>
+            <div><h2>Ingreso de vehículo</h2><p>Registro manual de vehículos externos.</p></div>
+            {% include "acceso_obra/icono_portal.html" with icono="chevron" only %}
+        </a>
+        <a class="orion-ingreso-qr" href="{% url 'portal-escaner' %}">
+            {% include "acceso_obra/icono_portal.html" with icono="qr" only %}<span>Escanear QR</span>{% include "acceso_obra/icono_portal.html" with icono="chevron" only %}
+        </a>
+    </div>
+</section>
+{% endblock %}

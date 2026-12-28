@@ -1,0 +1,144 @@
+/* Tema del portal móvil. Se carga después de guardia.css y conserva los
+   estilos y comportamiento de formularios, escáner y movimientos. */
+:root {
+    --orion-blue: #1d4ed8;
+    --orion-ink: #142238;
+    --orion-border: #dce4ee;
+    --orion-muted: #52647a;
+    --orion-surface: #fff;
+    --orion-nav-height: 76px;
+}
+.orion-icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; }
+.orion-operativo {
+    min-height: 100vh;
+    padding-bottom: calc(var(--orion-nav-height) + env(safe-area-inset-bottom, 0px));
+    background: #f0f4f9;
+}
+.orion-operativo .topbar {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-bottom: 12px;
+}
+.orion-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.orion-brand-icon { display: flex; align-items: center; padding-right: 12px; border-right: 1px solid #8492a9; }
+.orion-brand-icon svg { width: 32px; height: 32px; }
+.orion-brand-text { min-width: 0; overflow-wrap: anywhere; }
+.orion-brand-text strong { display: block; line-height: 1.2; }
+.topbar .orion-recinto { font-size: .83rem; letter-spacing: 0; line-height: 1.35; color: #e8eff9; margin-top: 4px; }
+.orion-operativo .content { padding-top: 22px; padding-bottom: 30px; min-height: 0; }
+.orion-cuenta { position: relative; flex-shrink: 0; }
+.orion-cuenta summary {
+    list-style: none; cursor: pointer;
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 50%; background: #eaf0fa; color: var(--orion-ink);
+    font-weight: 750; font-size: 1rem;
+}
+.orion-cuenta summary::-webkit-details-marker { display: none; }
+.orion-cuenta-menu {
+    position: absolute; z-index: 50; right: 0; top: calc(100% + 12px);
+    width: min(250px, calc(100vw - 32px)); padding: 16px;
+    border-radius: 12px; border: 1px solid var(--orion-border);
+    background: white; color: var(--orion-ink); box-shadow: 0 8px 24px #14223822;
+    overflow-wrap: anywhere;
+}
+.orion-cuenta-menu strong { letter-spacing: 0; font-size: .95rem; display: block; }
+.orion-cuenta-menu small { letter-spacing: 0; color: var(--orion-muted); font-size: .8rem; margin: 5px 0 12px; }
+.orion-cuenta-menu button { min-height: 44px; }
+.orion-nav {
+    position: fixed; z-index: 40; bottom: 0; left: 0; right: 0;
+    border-top: 1px solid var(--orion-border); background: #fff;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 20px #1422380d;
+}
+.orion-nav-inner {
+    max-width: 960px; min-height: var(--orion-nav-height); margin: auto;
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch;
+}
+.orion-nav a {
+    min-width: 0; min-height: 64px; padding: 8px 2px;
+    color: #52647a; text-decoration: none; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px;
+    font-size: .75rem; font-weight: 600; line-height: 1.15; text-align: center;
+}
+.orion-nav a[aria-current] { color: var(--orion-blue); background: #eef4ff; font-weight: 750; }
+.orion-nav a:hover { color: var(--orion-blue); }
+.orion-nav-qr-icon {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    color: white; background: var(--orion-blue);
+}
+.orion-nav-qr[aria-current] .orion-nav-qr-icon { box-shadow: 0 0 0 3px #c7d7fe; }
+.orion-nav a:focus-visible, .orion-cuenta summary:focus-visible,
+.orion-dashboard a:focus-visible, .orion-ingresos a:focus-visible,
+.orion-actualizar:focus-visible { outline: 3px solid #4b86f6; outline-offset: -3px; }
+.orion-dashboard, .orion-ingresos { max-width: 720px; margin: 0 auto; }
+.orion-intro { margin-bottom: 20px; }
+.orion-jornada { display: flex; gap: 8px 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.orion-jornada p { min-width: 0; overflow-wrap: anywhere; }
+.orion-jornada .schedule { display: inline-flex; gap: 6px; align-items: center; font-weight: 650; max-width: 100%; }
+.orion-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.orion-metric { min-width: 0; padding: 14px 16px; box-shadow: 0 2px 5px #14223808; }
+.orion-metric .orion-icon { width: 28px; height: 28px; color: var(--orion-blue); margin-bottom: 6px; }
+.orion-metric .number { color: var(--orion-ink); font-size: 2rem; font-weight: 800; line-height: 1.2; margin-top: 2px; }
+.orion-metric-note { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 7px 0 2px; }
+.orion-metric-note p { font-size: .75rem; }
+.orion-actualizar { display: inline-flex; gap: 4px; align-items: center; min-height: 44px; padding: 5px; border: 0; border-radius: 6px; background: transparent; color: var(--orion-blue); font-size: .78rem; font-weight: 650; }
+.orion-actualizar svg { width: 18px; height: 18px; }
+.orion-actualizar:disabled { opacity: .55; }
+.orion-dashboard-status { margin-bottom: 10px; }
+.orion-dashboard-status:empty { display: none; }
+.orion-actions { margin-top: 10px; gap: 12px; }
+.orion-scan {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--orion-blue); padding: 18px 16px; border-radius: 13px;
+    min-height: 112px; box-shadow: 0 3px 9px #1d4ed822;
+}
+.orion-scan-icon { padding-right: 14px; border-right: 1px solid #ffffff66; color: white; }
+.orion-scan-icon svg { width: 38px; height: 38px; }
+.orion-scan > div { flex: 1; min-width: 0; }
+.orion-scan h2 { font-size: 1.12rem; margin-bottom: 4px; }
+.orion-scan p { margin: 0; font-size: .85rem; color: #eef4ff; }
+.orion-scan > svg { width: 18px; height: 18px; }
+.orion-action {
+    min-height: 112px; padding: 15px 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    text-align: center; box-shadow: 0 2px 5px #14223809;
+}
+.orion-action svg { width: 32px; height: 32px; color: var(--orion-blue); }
+.orion-action h2 { margin: 0; font-size: .98rem; line-height: 1.25; }
+.orion-ingreso-opciones { display: grid; gap: 14px; margin-top: 20px; }
+.orion-ingreso-opcion {
+    display: grid; grid-template-columns: 56px minmax(0,1fr) 18px; align-items: center; gap: 14px;
+    min-height: 112px; padding: 16px; box-shadow: 0 2px 5px #14223809;
+}
+.orion-ingreso-icon { display: grid; place-items: center; height: 66px; border-right: 1px solid var(--orion-border); color: var(--orion-blue); }
+.orion-ingreso-icon svg { width: 36px; height: 36px; }
+.orion-ingreso-opcion h2 { font-size: 1.05rem; }
+.orion-ingreso-opcion p { color: var(--orion-muted); font-size: .87rem; margin: 0; }
+.orion-ingreso-qr {
+    display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 14px 16px;
+    border-radius: 12px; border: 2px solid var(--orion-blue); color: var(--orion-blue);
+    text-decoration: none; font-weight: 750; background: white;
+}
+.orion-ingreso-qr span { flex: 1; }
+.orion-ingreso-qr:hover { color: #1741b2; background: #f7faff; }
+@media (max-width: 480px) {
+    .orion-operativo h1 { font-size: 1.65rem; }
+    .orion-metric { padding: 12px; }
+    .orion-metric .number { font-size: 1.85rem; }
+    .orion-brand-icon { padding-right: 9px; }
+    .orion-brand { gap: 9px; }
+    .orion-brand-icon svg { width: 28px; height: 28px; }
+    .orion-scan { padding: 16px 12px; gap: 10px; }
+    .orion-scan-icon { padding-right: 10px; }
+    .orion-scan-icon svg { width: 32px; height: 32px; }
+    .orion-ingreso-opcion { grid-template-columns: 44px minmax(0,1fr) 16px; gap: 11px; padding: 14px; }
+    .orion-ingreso-icon svg { width: 29px; height: 29px; }
+}
+@media (max-width: 350px) {
+    .orion-nav a { font-size: .68rem; }
+    .orion-metric-note p { font-size: .7rem; }
+    .orion-scan h2 { font-size: 1rem; }
+}
+@media (min-width: 768px) {
+    .orion-action { min-height: 130px; }
+    .orion-nav a { font-size: .85rem; }
+}
