@@ -54,3 +54,20 @@ class MovimientosPortalTests(TestCase):
         self.client.force_login(self.usuario)
         for ruta in ("portal-salidas", "portal-movimientos"):
             self.assertEqual(self.client.post(reverse(ruta)).status_code, 405)
+
+    def test_filtros_compactos_en_ambas_vistas(self):
+        self.client.force_login(self.usuario)
+        for ruta in ("portal-salidas", "portal-movimientos"):
+            with self.subTest(ruta=ruta):
+                response = self.client.get(reverse(ruta))
+                self.assertContains(response, 'id="tipo-movimiento"')
+                self.assertContains(response, 'type="radio"', count=3)
+                for option in ('id="tipo-todos"', 'id="tipo-personas"', 'id="tipo-vehiculos"'):
+                    self.assertContains(response, option)
+                self.assertContains(response, 'id="lista-movimientos"')
+                self.assertContains(response, 'aria-live="polite"')
+
+    def test_filtro_estado_solo_en_movimientos_del_dia(self):
+        self.client.force_login(self.usuario)
+        self.assertNotContains(self.client.get(reverse("portal-salidas")), 'id="estado-filtro"')
+        self.assertContains(self.client.get(reverse("portal-movimientos")), 'id="estado-filtro"')

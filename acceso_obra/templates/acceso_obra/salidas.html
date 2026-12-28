@@ -2,14 +2,28 @@
 {% block title %}Registrar salida | OrionSecurity{% endblock %}
 {% block content %}
 <a class="btn btn-outline-secondary mb-3" href="{% url 'portal-dashboard' %}">← Volver al panel</a>
-<section class="panel" id="movimientos-app" data-mode="activos" data-url="{% url 'movimientos-activos' %}" data-persona="{% url 'persona-salida' %}" data-vehiculo="{% url 'vehiculo-salida' %}">
+<section class="panel movimientos-panel" id="movimientos-app" data-mode="activos" data-url="{% url 'movimientos-activos' %}" data-persona="{% url 'persona-salida' %}" data-vehiculo="{% url 'vehiculo-salida' %}">
 {% csrf_token %}
 <div class="eyebrow">CONTROL DE ACCESO · {{ recinto.nombre }}</div>
 <h1>Registrar salida</h1><p id="fecha-movimientos" class="muted"></p>
 <div id="resumen-movimientos" class="metrics mb-3"></div>
-<div class="row g-2 mb-3"><div class="col-12 col-md-6"><label for="buscar-movimiento">Buscar</label><input class="form-control" id="buscar-movimiento" placeholder="Nombre, identificación o patente" type="search"></div><div class="col"><label for="tipo-movimiento">Tipo</label><select class="form-select" id="tipo-movimiento"><option value="">Todos</option><option value="persona">Personas</option><option value="vehiculo">Vehículos</option></select></div></div>
-<button class="btn btn-outline-secondary mb-3" id="recargar-movimientos" type="button">Actualizar</button>
-<p role="status" aria-live="polite" id="estado-movimientos"></p><div id="lista-movimientos"></div>
+<div class="movimiento-filtros mb-3">
+    <div>
+        <label class="form-label mb-1" for="buscar-movimiento">Buscar</label>
+        <input class="form-control" id="buscar-movimiento" placeholder="Nombre, identificación o patente" type="search">
+    </div>
+    <fieldset id="tipo-movimiento" class="movimiento-tipos">
+        <legend class="visually-hidden">Tipo de movimiento</legend>
+        <div class="movimiento-segmentos">
+            <input type="radio" name="tipo-movimiento" id="tipo-todos" value="" checked><label for="tipo-todos">Todos</label>
+            <input type="radio" name="tipo-movimiento" id="tipo-personas" value="persona"><label for="tipo-personas">Personas</label>
+            <input type="radio" name="tipo-movimiento" id="tipo-vehiculos" value="vehiculo"><label for="tipo-vehiculos">Vehículos</label>
+        </div>
+    </fieldset>
+</div>
+<button class="btn btn-outline-secondary btn-sm mb-3 movimiento-recargar" id="recargar-movimientos" type="button">Actualizar</button>
+<p role="status" aria-live="polite" id="estado-movimientos" class="movimiento-status"></p>
+<div id="lista-movimientos" class="movimiento-lista"></div>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'acceso_obra/js/movimientos.js' %}" defer></script>{% endblock %}
