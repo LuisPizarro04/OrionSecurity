@@ -9,7 +9,7 @@ OrionSecurity centraliza el registro de personas y vehículos, las autorizacione
 ![SQLite](https://img.shields.io/badge/SQLite-Desarrollo-003B57?logo=sqlite&logoColor=white)
 ![Estado](https://img.shields.io/badge/Estado-MVP%20validado-success)
 
-> **Estado del proyecto (23 de diciembre de 2026):** MVP de control de acceso validado en entorno local con SQLite e integración real de WhatsApp mediante Marina Desarrollo. Pendientes: preparación de producción, PostgreSQL, Azure y piloto con guardias.
+> **Estado del proyecto (28 de diciembre de 2026):** MVP validado en desarrollo con SQLite, integración real con Marina Desarrollo y portal móvil PWA con navegación inferior y listas compactas. Configuración PostgreSQL/producción preparada para validación; despliegue y piloto pendientes.
 
 ## Contenido
 
@@ -27,7 +27,7 @@ OrionSecurity centraliza el registro de personas y vehículos, las autorizacione
 
 | Módulo | Capacidades del MVP |
 | --- | --- |
-| Portal del guardia | Panel por recinto, escaneo QR, registro manual de ingresos y salidas, consulta de movimientos del día y personas o vehículos con ingresos activos. |
+| Portal del guardia | PWA instalable, panel por recinto, navegación inferior, escaneo QR, registro manual de ingresos y salidas, movimientos del día y listas compactas desplegables. |
 | Personas y vehículos | Identificación normalizada, registro de visitas, proveedores y vehículos externos; control de duplicados de ingresos activos. |
 | Jornada laboral | Evaluación según horario del recinto, fines de semana y festivos de Chile. Jornada habitual de referencia: lunes a viernes, 07:00–19:00. |
 | Autorizaciones | Creación individual, vigencia, recinto, persona autorizada, emisión, regeneración y revocación del pase. |
@@ -66,7 +66,13 @@ flowchart TD
 
 Capturas realizadas en el entorno de pruebas durante el desarrollo. No contienen teléfonos reales ni imágenes de pases activos.
 
-### Portal operativo del guardia
+### Diseño móvil aprobado
+
+Propuesta visual de la interfaz móvil, con datos ficticios. No es una captura de producción.
+
+![Diseño de referencia de OrionSecurity Mobile](docs/images/portal-mobile-referencia.png)
+
+### Portal operativo del guardia (etapa inicial)
 
 Panel del recinto con indicadores y accesos a las operaciones de portería. Captura de una etapa inicial del portal; las funcionalidades que entonces aparecían pendientes se implementaron posteriormente.
 
@@ -98,12 +104,12 @@ El formulario de Unfold permite descargar la plantilla Excel, cargarla y selecci
 | API | Django REST Framework |
 | Administración | Django Unfold |
 | Portal de guardias | Templates de Django, HTML, CSS y JavaScript |
-| Desarrollo local | SQLite |
+| Desarrollo local | SQLite; PostgreSQL configurable |
 | Códigos QR | qrcode y Pillow |
 | Excel | openpyxl |
 | Festivos | holidays, zona horaria America/Santiago |
 | Integración | requests, n8n y WhatsApp Cloud API |
-| Infraestructura objetivo | Azure App Service y Azure Database for PostgreSQL (pendiente) |
+| Infraestructura objetivo | Azure App Service y Azure Database for PostgreSQL (configuración preparada; despliegue pendiente) |
 
 ### Estructura principal
 
@@ -151,6 +157,8 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 Configuración mínima:
 
 ```dotenv
+DJANGO_ENV=development
+DB_ENGINE=sqlite
 DJANGO_SECRET_KEY=REEMPLAZAR_POR_CLAVE_LOCAL
 DJANGO_DEBUG=True
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
@@ -160,7 +168,7 @@ ORION_WHATSAPP_API_KEY=
 ORION_WHATSAPP_REAL_ENABLED=False
 ```
 
-Agrega las variables `ORION_WHATSAPP_*` al ejemplo local si todavía no están presentes. No uses `DEBUG=True` en producción.
+No uses `DEBUG=True` en producción. Para alternar a PostgreSQL y el piloto, sigue la [guía de despliegue](docs/despliegue-azure.md).
 
 ```powershell
 python manage.py migrate
@@ -205,6 +213,8 @@ Para habilitar una prueba real, usa un destinatario de prueba autorizado, activa
 | --- | --- |
 | `/login/` | Inicio de sesión del portal |
 | `/guardia/` | Panel operativo |
+| `/guardia/ingresos/` | Selector de ingreso de persona o vehículo |
+| `/manifest.webmanifest` | Metadatos de instalación de la PWA |
 | `/guardia/escaner/` | Escaneo y confirmación de autorización |
 | `/guardia/personas/ingreso/` | Ingreso manual de personas |
 | `/guardia/vehiculos/ingreso/` | Ingreso manual de vehículos |
@@ -250,10 +260,13 @@ Medidas incorporadas en el MVP:
 
 ## Siguientes pasos
 
+Consulta la [guía de preparación de PostgreSQL y Azure](docs/despliegue-azure.md).
+
 - [x] MVP local: control de acceso, portal, autorizaciones, Excel y auditoría.
 - [x] Integración real con Marina Desarrollo y validación de QR de extremo a extremo.
-- [ ] Revisar permisos, exposición de datos, secretos y configuración de producción.
-- [ ] Migrar a PostgreSQL y repetir las pruebas de concurrencia e integridad.
+- [x] Portal móvil instalable, navegación inferior y listados desplegables.
+- [ ] Validar configuración de producción y revisar permisos, exposición de datos y secretos.
+- [ ] Validar PostgreSQL con una base independiente y repetir las pruebas de concurrencia e integridad.
 - [ ] Desplegar en Azure App Service con HTTPS, estáticos, almacenamiento de medios y respaldo.
 - [ ] Aprobar y verificar la plantilla en Marina Producción; realizar prueba controlada.
 - [ ] Ejecutar piloto con guardias en dispositivos reales y documentar operación.
@@ -261,4 +274,3 @@ Medidas incorporadas en el MVP:
 ---
 
 Proyecto desarrollado por Luis Pizarro · OrionSecurity.
-

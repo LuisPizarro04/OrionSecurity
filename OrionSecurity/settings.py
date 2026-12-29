@@ -9,6 +9,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from django.core.exceptions import ImproperlyConfigured
+from .configuracion_entorno import cargar_configuracion
+
 
 # ==========================================================
 # CONFIGURACIÓN BASE
@@ -23,25 +26,13 @@ load_dotenv(BASE_DIR / ".env")
 # SEGURIDAD
 # ==========================================================
 
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+try:
+    _config = cargar_configuracion(os.environ, BASE_DIR)
+except ValueError as exc:
+    raise ImproperlyConfigured(str(exc)) from exc
 
-DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
-
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv(
-        "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1"
-    ).split(",")
-    if host.strip()
-]
-
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv(
-        "DJANGO_CSRF_TRUSTED_ORIGINS", ""
-    ).split(",")
-    if origin.strip()
-]
+# Sólo valores de configuración validados; no se registran secretos.
+globals().update(_config)
 
 
 # ==========================================================
@@ -81,6 +72,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -119,15 +111,7 @@ WSGI_APPLICATION = "OrionSecurity.wsgi.application"
 # BASE DE DATOS
 # ==========================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        "OPTIONS": {
-            "timeout": 20,
-        },
-    }
-}
+# DATABASES se define en cargar_configuracion.
 
 
 # ==========================================================
@@ -187,6 +171,14 @@ STATIC_URL = "/static/"
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+if PRODUCTION:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ] if (BASE_DIR / "static").exists() else []
@@ -198,7 +190,7 @@ STATICFILES_DIRS = [
 
 MEDIA_URL = "/media/"
 
-MEDIA_ROOT = BASE_DIR / "media"
+# MEDIA_ROOT se define en cargar_configuracion.
 
 
 # ==========================================================
