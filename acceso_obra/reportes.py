@@ -20,6 +20,7 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from OrionSecurity.navegacion import acceso_reportes
+from .alcance import recintos_permitidos, eventos_permitidos
 from .models import (
     AutorizacionAcceso, EventoAccesoQR, IntentoEnvioWhatsApp,
     PersonaAcceso, Recinto, RegistroAcceso, RegistroVehiculo,
@@ -129,6 +130,8 @@ def _en_fecha(campo, inicio, fin):
 
 
 def _recinto(qs, data, prefijo=""):
+    if data.get("_alcance") is not None:
+        qs = qs.filter(**{prefijo + "recinto__in": data["_alcance"]})
     if data.get("recinto"):
         qs = qs.filter(**{prefijo + "recinto": data["recinto"]})
     return qs
@@ -257,6 +260,8 @@ def _eventos(reporte, data, ahora):
     inicio, fin = _rango(data, ahora)
     if reporte == "qr":
         qs = _recinto(EventoAccesoQR.objects.all(), data).filter(_en_fecha("fecha_hora", inicio, fin))
+        if data.get("_usuario") is not None:
+            qs = eventos_permitidos(qs, data["_usuario"])
         if data.get("estado"):
             qs = qs.filter(resultado=data["estado"])
         correcto = Q(resultado__in=("valido", "ingreso_registrado", "exitoso"))
@@ -375,6 +380,10 @@ def reportes(request):
     data = {"desde": hoy.isoformat(), "hasta": hoy.isoformat(), "elemento": "personas"}
     data.update(request.GET.dict())
     filtros = FiltrosReportes(data, reporte=reporte, hoy=hoy)
+    alcance = None if request.user.is_superuser else recintos_permitidos(request.user)
+    if alcance is not None:
+        filtros.fields["recinto"].queryset = alcance
+        filtros.fields["recinto"].empty_label = "Todos los recintos asignados"
     ctx = {**admin.site.each_context(request), "title": "Reportes", "filtros": filtros,
            "reporte": reporte, "titulo_reporte": TITULOS[reporte], "ahora": ahora,
            "tabs": [{"id": k, "label": v, "url": "?" + urlencode({"reporte": k, "recinto": data.get("recinto", "")})}
@@ -384,7 +393,7 @@ def reportes(request):
         return HttpResponse("Formato inválido.", status=400)
     status = 200
     if filtros.is_valid():
-        resultado = construir_reporte(reporte, filtros.cleaned_data, ahora)
+        resultado = construir_reporte(reporte, {**filtros.cleaned_data, "_alcance": alcance, "_usuario": request.user}, ahora)
         params = {"reporte": reporte}
         params.update({k: (v.pk if k == "recinto" and v else v)
                        for k, v in filtros.cleaned_data.items() if v not in (None, "")})

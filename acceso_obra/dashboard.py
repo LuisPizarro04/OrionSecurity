@@ -7,6 +7,7 @@ from django.db.models.functions import TruncHour
 from django.urls import reverse
 from django.utils import timezone
 
+from .alcance import puede_administrar, recintos_permitidos
 from .models import AutorizacionAcceso, Recinto, RegistroAcceso, RegistroVehiculo
 
 
@@ -80,7 +81,7 @@ def _ocupacion(qs):
                 .values_list("recinto_id").annotate(total=Count("pk")))
 
 
-def construir_dashboard(fecha, recinto, ahora):
+def construir_dashboard(fecha, recinto, ahora, *, alcance=None):
     zona = timezone.get_default_timezone()
     inicio = timezone.make_aware(datetime.combine(fecha, time.min), zona)
     fin = timezone.make_aware(datetime.combine(fecha + timedelta(days=1), time.min), zona)
@@ -90,6 +91,11 @@ def construir_dashboard(fecha, recinto, ahora):
     vehiculos = RegistroVehiculo.objects.all()
     autorizaciones = AutorizacionAcceso.objects.all()
     recintos = Recinto.objects.all()
+    if alcance is not None:
+        personas = personas.filter(recinto__in=alcance)
+        vehiculos = vehiculos.filter(recinto__in=alcance)
+        autorizaciones = autorizaciones.filter(recinto__in=alcance)
+        recintos = recintos.filter(pk__in=alcance)
     if recinto is not None:
         personas = personas.filter(recinto=recinto)
         vehiculos = vehiculos.filter(recinto=recinto)
@@ -139,17 +145,22 @@ def dashboard_callback(request, context):
     # Las vistas de los modelos aún no tienen aislamiento por recinto
     # para supervisores. No exponer datos globales a staff ni a guardias.
     user = request.user
-    if not (user.is_authenticated and user.is_active and user.is_staff and user.is_superuser):
+    if not puede_administrar(user):
         return context
     ahora = timezone.now()
     hoy = timezone.localdate(ahora, timezone.get_default_timezone())
     data = {"fecha": request.GET.get("fecha", hoy.isoformat()),
             "recinto": request.GET.get("recinto", "")}
     filtros = DashboardFiltros(data, hoy=hoy)
+    alcance = None if user.is_superuser else recintos_permitidos(user)
+    if alcance is not None:
+        filtros.fields["recinto"].queryset = alcance
+        filtros.fields["recinto"].empty_label = "Todos los recintos asignados"
     context["orion_dashboard_habilitado"] = True
     context["orion_filtros"] = filtros
     if filtros.is_valid():
         context["orion_dashboard"] = construir_dashboard(
-            filtros.cleaned_data["fecha"], filtros.cleaned_data["recinto"], ahora,
+            filtros.cleaned_data["fecha"], filtros.cleaned_data["recinto"], ahora, alcance=alcance,
         )
     return context
+

@@ -149,5 +149,6 @@
     {% else %}<p class="od-error" role="alert">Revisa los filtros para consultar el panel.</p>{% endif %}
 </section>
 {% endif %}
-{{ block.super }}
+{% if request.user.is_superuser %}{{ block.super }}{% elif not orion_dashboard_habilitado %}<p>No tienes un perfil de supervisor activo. Solicita acceso a un administrador.</p>{% endif %}
 {% endblock %}
+

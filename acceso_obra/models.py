@@ -667,3 +667,25 @@ class IntentoEnvioWhatsApp(models.Model):
 
     def __str__(self):
         return f"{self.id} · {self.get_estado_display()}"
+
+
+
+class SupervisorRecinto(models.Model):
+    """Asignación explícita sobre el usuario real de autenticación de Django."""
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name="supervision_recintos")
+    recintos = models.ManyToManyField(Recinto, related_name="supervisores", blank=True)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Supervisor de recintos"
+        verbose_name_plural = "Supervisores de recintos"
+        ordering = ("usuario__username",)
+
+    def clean(self):
+        super().clean()
+        if self.usuario_id and (not self.usuario.is_staff or self.usuario.is_superuser):
+            raise ValidationError({"usuario": "Selecciona un usuario staff que no sea superusuario."})
+
+    def __str__(self):
+        return self.usuario.get_username()

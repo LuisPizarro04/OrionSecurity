@@ -2,6 +2,7 @@
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import escape
+from acceso_obra.alcance import puede_administrar
 
 GRUPOS = (
     ("Control de acceso", (
@@ -27,8 +28,9 @@ GRUPOS = (
         ("libro_novedades.reportegeneral", "Reportes generales", "description"),
     )),
     ("Administración", (
+        ("acceso_obra.supervisorrecinto", "Supervisores de recintos", "manage_accounts"),
         ("auth.user", "Usuarios", "person"),
-        ("users.user", "Usuarios", "person"),
+        ("users.user", "Usuarios (legado)", "person"),
         ("auth.group", "Grupos", "group"),
         ("authtoken.tokenproxy", "Tokens", "key"),
         ("authtoken.token", "Tokens", "key"),
@@ -37,7 +39,7 @@ GRUPOS = (
 
 
 def acceso_reportes(user):
-    return user.is_authenticated and user.is_active and user.is_staff and user.is_superuser
+    return puede_administrar(user)
 
 
 def menu_admin(request):

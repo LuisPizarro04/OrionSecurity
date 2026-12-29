@@ -5,9 +5,15 @@ from rest_framework.permissions import (
 )
 
 from .services.autorizaciones import obtener_guardia
+from .alcance import es_admin, es_supervisor
 
 
 class PermisosCRUD(DjangoModelPermissions):
+    def has_permission(self, request, view):
+        if es_admin(request.user):
+            return super().has_permission(request, view)
+        return es_supervisor(request.user) and request.method in ("GET", "HEAD", "OPTIONS")
+
 
     perms_map = {
         "GET": [
@@ -46,3 +52,9 @@ class EsGuardiaHabilitado(BasePermission):
         return obtener_guardia(
             request.user
         ) is not None
+
+
+
+class SoloAdministrador(BasePermission):
+    def has_permission(self, request, view):
+        return es_admin(request.user)

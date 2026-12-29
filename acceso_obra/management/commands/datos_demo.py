@@ -196,6 +196,8 @@ def _borrar_sin_dependencias(qs):
 def limpiar():
     User = get_user_model()
     recintos = _bloquear(Recinto.objects.filter(codigo__in=RECINTOS, direccion=MARCA), 3, "recintos")
+    if recintos.filter(supervisores__isnull=False).exists():
+        raise CommandError("Hay supervisores asignados a recintos DEMO. Retira esas asignaciones antes de limpiar.")
     personas = _bloquear(PersonaAcceso.objects.filter(
         identificacion_normalizada__in=PERSONAS, empresa=EMPRESA, telefono="",
     ), 50, "personas")
@@ -252,3 +254,4 @@ class Command(BaseCommand):
                 raise CommandError("Para confirmar la limpieza utiliza --limpiar --confirmar.")
             limpiar()
             self.stdout.write(self.style.SUCCESS("Datos DEMO eliminados."))
+

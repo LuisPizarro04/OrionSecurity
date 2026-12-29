@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from acceso_obra.models import AutorizacionAcceso, IntentoEnvioWhatsApp
 from .importacion import normalizar_telefono
+from acceso_obra.alcance import exigir_autorizaciones, limitar
 from .qr import generar_token, calcular_hash, generar_imagen_qr
 
 ESTADO = IntentoEnvioWhatsApp.Estado
@@ -26,9 +27,7 @@ RECHAZOS = {
 
 
 def verificar_permiso(usuario):
-    if not (usuario.is_authenticated and usuario.is_active and usuario.is_staff
-            and usuario.has_perm("acceso_obra.change_autorizacionacceso")):
-        raise PermissionDenied("No tienes permiso para enviar autorizaciones.")
+    exigir_autorizaciones(usuario)
 
 
 def configuracion(simular):
@@ -77,17 +76,16 @@ def _validar_autorizacion(a):
 @transaction.atomic
 def _reservar(autorizacion_id, usuario, simular, token_hash):
     # No se incluye network I/O dentro de la transacción.
-    a = (AutorizacionAcceso.objects.select_for_update()
-         .filter(pk=autorizacion_id).first())
+    a = limitar(AutorizacionAcceso.objects.select_for_update().filter(pk=autorizacion_id), usuario).first()
     telefono = _validar_autorizacion(a)
     if not simular:
         # CAS también evita reservas duplicadas en SQLite.
-        count = AutorizacionAcceso.objects.filter(
+        count = limitar(AutorizacionAcceso.objects.filter(
             pk=a.pk, consumida_at__isnull=True, revocada_at__isnull=True,
             vigencia_hasta__gt=timezone.now(), persona__activo=True, recinto__activo=True,
             token_hash__isnull=True,
             estado_envio__in=[ENVIO.PENDIENTE, ENVIO.ERROR],
-        ).update(token_hash=token_hash, estado_envio=ENVIO.PROCESANDO,
+        ), usuario).update(token_hash=token_hash, estado_envio=ENVIO.PROCESANDO,
                  whatsapp_message_id="", enviada_at=None)
         if count != 1:
             raise ValidationError("Ya hay un QR emitido, un envío realizado o un intento en revisión. No se ha enviado otro.")
@@ -185,3 +183,4 @@ def enviar_autorizacion(autorizacion_id, usuario, *, simular=True):
         resultado = dict(estado=ESTADO.INCIERTO, codigo="sin_respuesta_confirmada", http_status=None,
                          meta_codigo=None, meta_subcodigo=None, whatsapp_message_id="")
     return _finalizar(intento_id, token_hash, resultado)
+

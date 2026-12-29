@@ -9,6 +9,7 @@ from openpyxl import load_workbook
 
 from acceso_obra.models import AutorizacionAcceso, PersonaAcceso, Recinto
 from .identificaciones import normalizar_identificacion
+from acceso_obra.alcance import exigir_autorizaciones, exigir_recinto, personas_permitidas, es_admin
 
 MAX_FILAS = 500
 MAX_ARCHIVO = 2 * 1024 * 1024
@@ -89,11 +90,7 @@ def leer_excel(archivo):
 
 
 def comprobar_permiso(usuario):
-    if not (usuario.is_authenticated and usuario.is_active and usuario.is_staff
-            and usuario.has_perms(("acceso_obra.add_autorizacionacceso",
-                                    "acceso_obra.view_personaacceso",
-                                    "acceso_obra.view_recinto"))):
-        raise PermissionDenied("No tienes permiso para importar autorizaciones.")
+    exigir_autorizaciones(usuario)
 
 
 def _comprobar_periodo(recinto, desde, hasta, motivo):
@@ -107,6 +104,7 @@ def _comprobar_periodo(recinto, desde, hasta, motivo):
 
 def previsualizar(filas, *, recinto, desde, hasta, motivo, usuario):
     comprobar_permiso(usuario)
+    exigir_recinto(usuario, recinto.pk)
     _comprobar_periodo(recinto, desde, hasta, motivo)
     vistos = set()
     resultado = []
@@ -132,6 +130,8 @@ def previsualizar(filas, *, recinto, desde, hasta, motivo, usuario):
             persona = PersonaAcceso.objects.filter(identificacion_normalizada=normalizada).first()
             item["telefono"] = telefono
             if persona:
+                if not personas_permitidas(usuario).filter(pk=persona.pk).exists():
+                    raise ValidationError("La identificación requiere revisión del administrador.")
                 if not persona.activo:
                     raise ValidationError("Persona inactiva.")
                 item["persona_id"] = persona.pk
@@ -142,7 +142,7 @@ def previsualizar(filas, *, recinto, desde, hasta, motivo, usuario):
                 if existente and telefono and existente != telefono:
                     raise ValidationError("El teléfono no coincide con el registro. Revísalo en Personas.")
                 if not existente and telefono:
-                    if not usuario.has_perm("acceso_obra.change_personaacceso"):
+                    if not es_admin(usuario):
                         raise ValidationError("Sin permiso para completar el teléfono.")
                     item["accion"] = "completar_telefono"
                 else:
@@ -154,8 +154,6 @@ def previsualizar(filas, *, recinto, desde, hasta, motivo, usuario):
                 ).exists():
                     raise ValidationError("Ya existe una autorización que se superpone a la vigencia.")
             else:
-                if not usuario.has_perm("acceso_obra.add_personaacceso"):
-                    raise ValidationError("Sin permiso para crear colaboradores.")
                 if not nombre:
                     raise ValidationError("Indica el nombre del nuevo colaborador.")
                 item["accion"] = "nueva"
@@ -169,6 +167,7 @@ def previsualizar(filas, *, recinto, desde, hasta, motivo, usuario):
 @transaction.atomic
 def confirmar_importacion(filas, esperado, *, recinto_id, desde, hasta, motivo, usuario):
     comprobar_permiso(usuario)
+    exigir_recinto(usuario, recinto_id)
     recinto = Recinto.objects.select_for_update().filter(pk=recinto_id).first()
     if recinto is None:
         raise ValidationError("El recinto ya no existe.")
@@ -201,3 +200,4 @@ def confirmar_importacion(filas, esperado, *, recinto_id, desde, hasta, motivo, 
         autorizacion.save()
         creadas += 1
     return creadas, nuevas
+

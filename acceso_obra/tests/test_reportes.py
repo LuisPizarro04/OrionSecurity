@@ -175,7 +175,7 @@ class ReportesTests(TestCase):
         self.staff.user_permissions.add(Permission.objects.get(codename="view_recinto"))
         request.user = get_user_model().objects.get(pk=self.staff.pk)
         menu = menu_admin(request)
-        self.assertIn(reverse("admin:acceso_obra_recinto_changelist"),
+        self.assertNotIn(reverse("admin:acceso_obra_recinto_changelist"),
                       {item["link"] for grupo in menu for item in grupo["items"]})
         self.assertNotIn(reverse("admin:acceso_obra_personaacceso_changelist"),
                          {item["link"] for grupo in menu for item in grupo["items"]})

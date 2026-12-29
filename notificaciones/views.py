@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from rest_framework import routers, serializers, viewsets
 from .serializers import *
-from rest_framework.permissions import IsAuthenticated
+from acceso_obra.permissions import SoloAdministrador
 
 
 # Create your views here.
@@ -10,4 +10,5 @@ from rest_framework.permissions import IsAuthenticated
 class NotificacionViewSet(viewsets.ModelViewSet):
     queryset = Notificacion.objects.all()
     serializer_class = NotificacionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SoloAdministrador]
+

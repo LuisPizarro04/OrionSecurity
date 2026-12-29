@@ -38,7 +38,7 @@ globals().update(_config)
 
 INSTALLED_APPS = [
     # Django Unfold
-    "unfold",
+    "OrionSecurity.admin_site.OrionUnfoldConfig",
 
     # Django
     "django.contrib.admin",

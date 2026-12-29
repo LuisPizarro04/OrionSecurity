@@ -11,6 +11,9 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse
 from django.urls import path
 from .importacion_admin import vista_importacion, descargar_plantilla
+from .admin_alcance import AlcanceAdminMixin
+from .alcance import es_admin, es_supervisor
+from .models import SupervisorRecinto
 
 from .services.autorizaciones import (
     emitir_qr,
@@ -28,7 +31,8 @@ from .models import (
 
 
 @admin.register(Recinto)
-class RecintoAdmin(ModelAdmin):
+class RecintoAdmin(AlcanceAdminMixin, ModelAdmin):
+    campo_recinto = "pk"
     list_display = (
         "nombre",
         "codigo",
@@ -44,7 +48,8 @@ class RecintoAdmin(ModelAdmin):
 
 
 @admin.register(PersonaAcceso)
-class PersonaAccesoAdmin(ModelAdmin):
+class PersonaAccesoAdmin(AlcanceAdminMixin, ModelAdmin):
+    campo_recinto = "persona"
     list_display = (
         "nombre",
         "identificacion",
@@ -71,7 +76,8 @@ class PersonaAccesoAdmin(ModelAdmin):
 
 
 @admin.register(AutorizacionAcceso)
-class AutorizacionAccesoAdmin(ModelAdmin):
+class AutorizacionAccesoAdmin(AlcanceAdminMixin, ModelAdmin):
+    modo = "autorizacion"
     change_list_template = "admin/acceso_obra/autorizacionacceso/change_list.html"
 
     def get_urls(self):
@@ -404,18 +410,21 @@ class AutorizacionAccesoAdmin(ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
 
+        if obj and es_supervisor(request.user):
+            fields = fields + ("persona", "recinto")
+
         if obj and (
             obj.token_hash
             or obj.consumida_at
             or obj.revocada_at
         ):
-            return fields + (
+            return tuple(dict.fromkeys(fields + (
                 "persona",
                 "recinto",
                 "vigencia_desde",
                 "vigencia_hasta",
                 "motivo",
-            )
+            )))
 
         return fields
 
@@ -424,7 +433,7 @@ class AutorizacionAccesoAdmin(ModelAdmin):
 
 
 @admin.register(RegistroAcceso)
-class RegistroAccesoAdmin(ModelAdmin):
+class RegistroAccesoAdmin(AlcanceAdminMixin, ModelAdmin):
     list_display = (
         "persona",
         "recinto",
@@ -474,7 +483,7 @@ class RegistroAccesoAdmin(ModelAdmin):
 
 
 @admin.register(RegistroVehiculo)
-class RegistroVehiculoAdmin(ModelAdmin):
+class RegistroVehiculoAdmin(AlcanceAdminMixin, ModelAdmin):
     list_display = (
         "persona",
         "patente",
@@ -513,7 +522,8 @@ class RegistroVehiculoAdmin(ModelAdmin):
 
 
 @admin.register(EventoAccesoQR)
-class EventoAccesoQRAdmin(ModelAdmin):
+class EventoAccesoQRAdmin(AlcanceAdminMixin, ModelAdmin):
+    campo_recinto = "evento"
     list_display = (
         "fecha_hora",
         "accion",
@@ -570,7 +580,8 @@ class EventoAccesoQRAdmin(ModelAdmin):
 
 
 @admin.register(IntentoEnvioWhatsApp)
-class IntentoEnvioWhatsAppAdmin(ModelAdmin):
+class IntentoEnvioWhatsAppAdmin(AlcanceAdminMixin, ModelAdmin):
+    campo_recinto = "autorizacion__recinto"
     list_display = ("id", "autorizacion", "usuario", "simulacion", "estado", "codigo",
                     "telefono_final", "creado_at", "finalizado_at")
     list_select_related = ("autorizacion__persona", "autorizacion__recinto", "usuario")
@@ -586,3 +597,35 @@ class IntentoEnvioWhatsAppAdmin(ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(SupervisorRecinto)
+class SupervisorRecintoAdmin(ModelAdmin):
+    list_display = ("usuario", "mostrar_recintos", "activo")
+    list_filter = ("activo", "recintos")
+    search_fields = ("usuario__username", "usuario__email")
+    filter_horizontal = ("recintos",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("usuario").prefetch_related("recintos")
+
+    @admin.display(description="Recintos asignados")
+    def mostrar_recintos(self, obj):
+        return ", ".join(r.nombre for r in obj.recintos.all()) or "Sin asignar"
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "usuario":
+            kwargs["queryset"] = db_field.remote_field.model.objects.filter(is_staff=True, is_superuser=False).order_by("username")
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def has_module_permission(self, request):
+        return es_admin(request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return es_admin(request.user)
+
+    has_change_permission = has_view_permission
+    has_delete_permission = has_view_permission
+
+    def has_add_permission(self, request):
+        return es_admin(request.user)

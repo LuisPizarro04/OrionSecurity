@@ -16,6 +16,7 @@ from django.utils.dateparse import parse_datetime
 from openpyxl import Workbook
 
 from .models import Recinto
+from .alcance import recintos_permitidos
 from .services.importacion import leer_excel, previsualizar, confirmar_importacion, comprobar_permiso
 
 SALT = "orion.importacion.autorizaciones.v1"
@@ -75,6 +76,7 @@ def vista_importacion(model_admin, request):
 
     form = ImportacionForm(request.POST if request.method == "POST" else None,
                            request.FILES if request.method == "POST" else None)
+    form.fields["recinto"].queryset = recintos_permitidos(request.user).filter(activo=True)
     contexto["form"] = form
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
@@ -121,3 +123,4 @@ def descargar_plantilla(request):
                              content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     respuesta["Cache-Control"] = "no-store, private"
     return respuesta
+

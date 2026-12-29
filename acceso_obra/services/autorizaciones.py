@@ -22,6 +22,8 @@ from .qr import (
 from guardias.models import Guardia
 
 from .qr import extraer_token
+from acceso_obra.alcance import exigir_autorizaciones, limitar, es_admin, recintos_permitidos
+from acceso_obra.models import SupervisorRecinto
 
 def _autorizaciones_activas():
     """Filtros sin JOIN en la tabla que se modifica.
@@ -52,16 +54,7 @@ def emitir_qr(
     invalidando el QR previamente generado.
     """
 
-    if (
-        not usuario.is_authenticated
-        or not usuario.is_active
-        or not usuario.has_perm(
-            "acceso_obra.change_autorizacionacceso"
-        )
-    ):
-        raise PermissionDenied(
-            "No tienes permisos para emitir códigos QR."
-        )
+    exigir_autorizaciones(usuario)
 
     token = generar_token()
     token_hash = calcular_hash(token)
@@ -75,6 +68,8 @@ def emitir_qr(
         revocada_at__isnull=True,
         vigencia_hasta__gt=ahora,
     )
+
+    queryset = limitar(queryset, usuario)
 
     # Una regeneración durante un envío podría invalidar el QR entregado.
     queryset = queryset.exclude(estado_envio__in=[
@@ -154,13 +149,17 @@ def obtener_guardia(usuario):
     ):
         return None
 
-    return Guardia.objects.select_related(
+    qs = Guardia.objects.select_related(
         "recinto_asignado"
     ).filter(
         user=usuario,
         recinto_asignado__isnull=False,
         recinto_asignado__activo=True,
-    ).first()
+    )
+    # Un supervisor puede operar solo desde un perfil de guardia explícito, dentro de su alcance.
+    if not es_admin(usuario) and SupervisorRecinto.objects.filter(usuario=usuario).exists():
+        qs = qs.filter(recinto_asignado__in=recintos_permitidos(usuario))
+    return qs.first()
 
 
 
@@ -479,26 +478,17 @@ def revocar_autorizacion(
     autorizacion_id,
     usuario,
 ):
-    if (
-        not usuario.is_authenticated
-        or not usuario.is_active
-        or not usuario.has_perm(
-            "acceso_obra.change_autorizacionacceso"
-        )
-    ):
-        raise PermissionDenied(
-            "No tienes permisos para revocar autorizaciones."
-        )
+    exigir_autorizaciones(usuario)
 
     ahora = timezone.now()
 
     actualizadas = (
-        AutorizacionAcceso.objects.filter(
+        limitar(AutorizacionAcceso.objects.filter(
             pk=autorizacion_id,
             consumida_at__isnull=True,
             revocada_at__isnull=True,
             vigencia_hasta__gt=ahora,
-        ).update(
+        ), usuario).update(
             revocada_at=ahora,
             revocada_por=usuario,
         )
@@ -525,3 +515,4 @@ def revocar_autorizacion(
     )
 
     return autorizacion
+

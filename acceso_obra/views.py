@@ -33,6 +33,7 @@ from .serializers import (
     ConfirmarQRSerializer,
 )
 
+from .alcance import limitar, personas_permitidas
 from .permissions import (
     PermisosCRUD,
     EsGuardiaHabilitado,
@@ -47,6 +48,8 @@ from .services.autorizaciones import (
 # CRUD EXISTENTES
 
 class PersonaAccesoViewSet(viewsets.ModelViewSet):
+    def get_queryset(self):
+        return personas_permitidas(self.request.user)
 
     queryset = PersonaAcceso.objects.all()
     serializer_class = PersonaAccesoSerializer
@@ -54,6 +57,8 @@ class PersonaAccesoViewSet(viewsets.ModelViewSet):
 
 
 class RegistroAccesoViewSet(viewsets.ModelViewSet):
+    def get_queryset(self):
+        return limitar(super().get_queryset(), self.request.user)
 
     queryset = RegistroAcceso.objects.select_related(
         "persona",
@@ -87,6 +92,8 @@ class RegistroAccesoViewSet(viewsets.ModelViewSet):
 
 
 class RegistroVehiculoViewSet(viewsets.ModelViewSet):
+    def get_queryset(self):
+        return limitar(super().get_queryset(), self.request.user)
 
     queryset = RegistroVehiculo.objects.all()
     serializer_class = RegistroVehiculoSerializer
@@ -293,3 +300,4 @@ class MovimientosActivosAPIView(MovimientoBaseAPIView):
 class MovimientosHoyAPIView(MovimientoBaseAPIView):
     def get(self, request):
         return self.ejecutar(obtener_movimientos_hoy, request.user)
+
