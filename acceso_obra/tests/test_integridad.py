@@ -208,6 +208,30 @@ class IntegridadTests(DatosIntegridadMixin, TestCase):
         self.assertEqual(self.ingresos_activos().count(), 1)
         self.assertEqual(self.confirmar(payload)["codigo"], "utilizado")
 
+    def test_conflicto_autorizacion_unica_rechaza_sin_consumir_de_nuevo(self):
+        # Simular un registro legado inconsistente: existe un acceso
+        # histórico asociado al QR, pero falta la marca de consumo.
+        # La restricción OneToOne no debe generar una excepción al guardia.
+        autorizacion, payload = self.crear_qr()
+        registro = self.crear_ingreso_persona()
+        registro.autorizacion = autorizacion
+        registro.fecha_hora_salida = timezone.now()
+        registro.save(update_fields=["autorizacion", "fecha_hora_salida"])
+        respuesta = self.confirmar(payload)
+        self.assertFalse(respuesta["exitoso"], respuesta)
+        self.assertEqual(respuesta["codigo"], "utilizado")
+        autorizacion.refresh_from_db()
+        self.assertIsNone(autorizacion.consumida_at)
+        self.assertEqual(
+            RegistroAcceso.objects.filter(autorizacion=autorizacion).count(), 1,
+        )
+        self.assertEqual(
+            EventoAccesoQR.objects.filter(
+                autorizacion=autorizacion, accion="confirmacion",
+                resultado="utilizado",
+            ).count(), 1,
+        )
+
     def test_error_integridad_inesperado_no_se_oculta(self):
         autorizacion, payload = self.crear_qr()
         with patch(

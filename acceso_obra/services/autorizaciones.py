@@ -10,6 +10,8 @@ from django.utils import timezone
 from acceso_obra.models import (
     AutorizacionAcceso,
     EventoAccesoQR,
+    PersonaAcceso,
+    Recinto,
 )
 
 from .qr import (
@@ -20,6 +22,21 @@ from .qr import (
 from guardias.models import Guardia
 
 from .qr import extraer_token
+
+def _autorizaciones_activas():
+    """Filtros sin JOIN en la tabla que se modifica.
+
+    En PostgreSQL, una actualización con JOIN puede convertirse en un
+    UPDATE ... WHERE id IN (SELECT ...), cuya subconsulta conserva la
+    instantánea anterior a un bloqueo concurrente. Los predicados sobre
+    token_hash, consumida_at y revocada_at deben permanecer en el WHERE
+    exterior del UPDATE, para que se vuelvan a comprobar al desbloquear.
+    """
+    return AutorizacionAcceso.objects.filter(
+        persona_id__in=PersonaAcceso.objects.filter(activo=True).values("pk"),
+        recinto_id__in=Recinto.objects.filter(activo=True).values("pk"),
+    )
+
 
 @transaction.atomic
 def emitir_qr(
@@ -52,13 +69,11 @@ def emitir_qr(
 
     ahora = timezone.now()
 
-    queryset = AutorizacionAcceso.objects.filter(
+    queryset = _autorizaciones_activas().filter(
         pk=autorizacion_id,
         consumida_at__isnull=True,
         revocada_at__isnull=True,
         vigencia_hasta__gt=ahora,
-        persona__activo=True,
-        recinto__activo=True,
     )
 
     # Una regeneración durante un envío podría invalidar el QR entregado.
@@ -341,16 +356,15 @@ def confirmar_ingreso(
 
     token_hash = calcular_hash(token)
     ahora = timezone.now()
+    autorizacion = None
 
     try:
         with transaction.atomic():
 
             actualizadas = (
-                AutorizacionAcceso.objects.filter(
+                _autorizaciones_activas().filter(
                     token_hash=token_hash,
                     recinto_id=guardia.recinto_asignado_id,
-                    persona__activo=True,
-                    recinto__activo=True,
                     consumida_at__isnull=True,
                     revocada_at__isnull=True,
                     vigencia_desde__lte=ahora,
@@ -428,14 +442,27 @@ def confirmar_ingreso(
             }
 
     except IntegrityError as exc:
-        if not conflicto_unicidad(
+        # El bloque atomic ya hizo rollback, incluido consumida_at.
+        # No ocultar conflictos de constraints ajenos a este ingreso.
+        duplicado_persona = conflicto_unicidad(
             exc, "persona_ingreso_activo_unico",
             "acceso_obra_registroacceso.persona_id, acceso_obra_registroacceso.recinto_id",
-        ):
+        )
+        duplicado_autorizacion = conflicto_unicidad(
+            exc, "acceso_obra_registroacceso_autorizacion_id_key",
+            "acceso_obra_registroacceso.autorizacion_id",
+        )
+        if autorizacion is None or not (duplicado_persona or duplicado_autorizacion):
             raise
 
-        # La transacción anterior ya fue revertida, incluido consumida_at.
-        return rechazar(resultado.INGRESO_DUPLICADO, autorizacion)
+        # La misma autorización tiene prioridad sobre un ingreso activo
+        # de otra autorización. Comprobarlo fuera de la transacción fallida.
+        if RegistroAcceso.objects.filter(autorizacion_id=autorizacion.pk).exists():
+            return rechazar(resultado.UTILIZADO, autorizacion)
+        if duplicado_persona:
+            return rechazar(resultado.INGRESO_DUPLICADO, autorizacion)
+        # Una violación sin registro verificable requiere investigación.
+        raise
 
     except OperationalError as exc:
         if "locked" not in str(exc).lower():

@@ -5,8 +5,10 @@ from threading import Barrier
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.db import close_old_connections, connections
-from django.test import TransactionTestCase
+from django.core.exceptions import ValidationError
+from django.db import close_old_connections, connection, connections
+from django.test import TransactionTestCase, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from acceso_obra.models import (
@@ -167,10 +169,21 @@ class ConcurrenciaQRTests(TransactionTestCase):
 
         self.assertEqual(len(rechazados), 1)
 
-        self.assertIn(
-            rechazados[0]["codigo"],
-            ("utilizado", "reintentar"),
-        )
+        if connection.vendor == "postgresql":
+            self.assertEqual(rechazados[0]["codigo"], "utilizado")
+            self.assertEqual(
+                EventoAccesoQR.objects.filter(
+                    autorizacion=self.autorizacion,
+                    accion="confirmacion",
+                    resultado="utilizado",
+                ).count(),
+                1,
+            )
+        else:
+            self.assertIn(
+                rechazados[0]["codigo"],
+                ("utilizado", "reintentar"),
+            )
 
         self.autorizacion.refresh_from_db()
 
@@ -206,6 +219,64 @@ class ConcurrenciaQRTests(TransactionTestCase):
         self.assertEqual(
             respuesta["codigo"],
             "utilizado",
+        )
+
+    def test_emision_y_confirmacion_sin_subconsulta_sobre_autorizacion(self):
+        # Regresión del UPDATE que Django generaba con filtros JOIN.
+        # El SQL no debe volver a seleccionar la tabla que modifica.
+        with CaptureQueriesContext(connection) as consultas:
+            payload = self.emitir_payload(reemitir=True)
+            respuesta = confirmar_ingreso(
+                payload, self.guardias[0], identidad_confirmada=True,
+            )
+        self.assertTrue(respuesta["exitoso"], respuesta)
+        updates = [
+            q["sql"].lower() for q in consultas.captured_queries
+            if q["sql"].lower().startswith('update "acceso_obra_autorizacionacceso"')
+        ]
+        self.assertEqual(len(updates), 2, updates)
+        for sql in updates:
+            self.assertNotIn('from "acceso_obra_autorizacionacceso"', sql)
+            self.assertIn('"consumida_at" is null', sql)
+            self.assertIn('"revocada_at" is null', sql)
+
+    @skipUnlessDBFeature("has_select_for_update")
+    def test_dos_emisiones_iniciales_simultaneas(self):
+        # Sólo en motores con bloqueo real de filas. SQLite puede responder
+        # temporalmente con "database is locked" en escrituras concurrentes.
+        AutorizacionAcceso.objects.filter(pk=self.autorizacion.pk).update(
+            token_hash=None,
+        )
+        emisiones_anteriores = EventoAccesoQR.objects.filter(
+            autorizacion=self.autorizacion, accion=EventoAccesoQR.Accion.EMISION,
+        ).count()
+        barrera = Barrier(2)
+
+        def emitir_desde_hilo():
+            close_old_connections()
+            try:
+                admin = get_user_model().objects.get(pk=self.admin.pk)
+                barrera.wait(timeout=10)
+                try:
+                    emitir_qr(self.autorizacion.pk, admin)
+                except ValidationError:
+                    return False
+                return True
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futuros = [executor.submit(emitir_desde_hilo) for _ in range(2)]
+            respuestas = [f.result(timeout=30) for f in futuros]
+
+        self.assertCountEqual(respuestas, [True, False])
+        self.autorizacion.refresh_from_db()
+        self.assertIsNotNone(self.autorizacion.token_hash)
+        self.assertEqual(
+            EventoAccesoQR.objects.filter(
+                autorizacion=self.autorizacion, accion=EventoAccesoQR.Accion.EMISION,
+            ).count(),
+            emisiones_anteriores + 1,
         )
 
     def test_revocacion_entre_validacion_y_confirmacion(
