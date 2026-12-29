@@ -215,7 +215,8 @@ UNFOLD = {
     "BORDER_RADIUS": "8px",
     "SIDEBAR": {
         "show_search": True,
-        "show_all_applications": True,
+        "show_all_applications": False,
+        "navigation": "OrionSecurity.navegacion.menu_admin",
     },
     "COLORS": {
         "primary": {

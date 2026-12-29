@@ -1,0 +1,110 @@
+{% extends "admin/base.html" %}
+{% load static tz %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'orion/reportes.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="orion-reportes" aria-labelledby="orion-reporte-heading">
+    <header class="or-head">
+        <div>
+            <h1 id="orion-reporte-heading">Reportes</h1>
+            <p>Consulta y exporta los movimientos de tus recintos</p>
+        </div>
+        <span class="or-muted">Actualizado {{ ahora|localtime|date:"d/m/Y H:i" }} · Chile</span>
+    </header>
+    <nav class="or-tabs" aria-label="Tipos de reportes">
+        {% for tab in tabs %}
+        <a href="{{ tab.url }}" {% if tab.id == reporte %}class="or-tab-active" aria-current="page"{% endif %}>{{ tab.label }}</a>
+        {% endfor %}
+    </nav>
+    <form method="get" class="or-filters">
+        <input type="hidden" name="reporte" value="{{ reporte }}">
+        {% for field in filtros %}
+        <div class="or-field">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="or-filter-actions">
+            <button type="submit" class="or-primary">Consultar</button>
+            <a class="or-secondary" href="?reporte={{ reporte }}">Limpiar</a>
+        </div>
+        {% if filtros.non_field_errors %}<div role="alert" class="or-error">{{ filtros.non_field_errors }}</div>{% endif %}
+    </form>
+    {% if filtros.errors %}
+        <p class="or-error" role="alert">Revisa los filtros antes de consultar o exportar.</p>
+    {% endif %}
+    {% if export_error %}<p class="or-error" role="alert">{{ export_error }}</p>{% endif %}
+    {% if resultado %}
+        <div class="or-indicators">
+            {% for nombre, valor in resultado.indicadores %}
+            <article class="or-card or-indicator">
+                <span class="or-muted">{{ nombre }}</span>
+                <strong>{{ valor }}</strong>
+            </article>
+            {% endfor %}
+        </div>
+        <section class="or-card or-table-section" aria-label="{{ titulo_reporte }}">
+            <header class="or-table-header">
+                <div>
+                    <h2>{{ titulo_reporte }}</h2>
+                    <p>{{ page_obj.paginator.count }} registros encontrados</p>
+                </div>
+                <a class="or-export" href="{{ export_url }}">
+                    <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
+                    Exportar Excel
+                </a>
+            </header>
+            <p class="or-note">{{ resultado.nota }}</p>
+            <div class="or-scroll" tabindex="0" role="region" aria-label="Tabla de resultados">
+                <table class="or-table">
+                    <thead>
+                        <tr>{% for columna in resultado.columnas %}<th scope="col">{{ columna }}</th>{% endfor %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in filas %}
+                        <tr>
+                            {% for valor in fila %}
+                            <td>
+                                {% if valor == "Dentro" or valor == "Vigente" or valor == "Aceptado por Meta" or valor == "QR válido" %}
+                                    <span class="or-badge or-good">{{ valor }}</span>
+                                {% elif valor == "Finalizado" or valor == "Utilizada" or valor == "Simulado" %}
+                                    <span class="or-badge or-neutral">{{ valor }}</span>
+                                {% elif valor == "Vencida" or valor == "Revocada" or valor == "Rechazado" or valor == "Resultado incierto" %}
+                                    <span class="or-badge or-alert">{{ valor }}</span>
+                                {% else %}{{ valor }}{% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="{{ resultado.columnas|length }}" class="or-empty">No hay registros para los filtros seleccionados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <footer class="or-table-footer">
+                <span class="or-muted">
+                    {% if page_obj.paginator.count %}Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} registros{% else %}0 registros{% endif %}
+                </span>
+                {% if page_obj.paginator.num_pages > 1 %}
+                <nav class="or-pagination" aria-label="Páginas del reporte">
+                    {% if page_obj.has_previous %}
+                    <a href="?{{ base_query }}&amp;page=1" class="or-secondary" aria-label="Primera página">«</a>
+                    <a href="?{{ base_query }}&amp;page={{ page_obj.previous_page_number }}" class="or-secondary">Anterior</a>
+                    {% endif %}
+                    <span>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                    <a href="?{{ base_query }}&amp;page={{ page_obj.next_page_number }}" class="or-secondary">Siguiente</a>
+                    <a href="?{{ base_query }}&amp;page={{ page_obj.paginator.num_pages }}" class="or-secondary" aria-label="Última página">»</a>
+                    {% endif %}
+                </nav>
+                {% endif %}
+            </footer>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}

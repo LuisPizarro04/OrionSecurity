@@ -16,11 +16,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from .auth_views import cerrar_sesion_admin
+from acceso_obra.reportes import reportes
 
 urlpatterns = [
     path("", include("acceso_obra.portal_urls")),
     # Antes del AdminSite: conserva admin:logout y fija su destino.
     path('admin/logout/', cerrar_sesion_admin),
+    path('admin/reportes/', admin.site.admin_view(reportes), name='orion_reportes'),
     path('admin/', admin.site.urls),
     path('api/v1/acceso_obra/', include('acceso_obra.urls')),
     path('api/v1/guardias/', include('guardias.urls')),

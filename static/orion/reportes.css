@@ -1,0 +1,56 @@
+.orion-reportes { --or-text:#142238; --or-muted:#5f6f81; --or-border:#e0e5ec; --or-bg:#fff; --or-soft:#f4f7fb; color:var(--or-text); max-width:1500px; margin:0 auto; padding:12px 2px 36px; font-size:14px; }
+.dark .orion-reportes { --or-text:#e6edf7; --or-muted:#a8b7cc; --or-border:#344154; --or-bg:#172334; --or-soft:#202e41; }
+.orion-reportes h1 { font-size:28px; font-weight:700; letter-spacing:-.035em; line-height:1.15; }
+.orion-reportes h2 { font-size:17px; font-weight:650; }
+.orion-reportes p { margin:4px 0 0; color:var(--or-muted); }
+.or-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:24px; }
+.or-muted { color:var(--or-muted); font-size:12px; }
+.or-tabs { display:flex; gap:6px; overflow-x:auto; border-bottom:1px solid var(--or-border); margin-bottom:18px; }
+.or-tabs a { display:block; padding:12px 14px; white-space:nowrap; color:var(--or-muted); border-bottom:3px solid transparent; font-weight:500; }
+.or-tabs a:hover { color:#2856c6; }
+.or-tabs a.or-tab-active { color:#2856c6; border-bottom-color:#2856c6; font-weight:650; }
+.dark .or-tabs a.or-tab-active { color:#93b4fd; border-bottom-color:#93b4fd; }
+.or-filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; padding:16px; background:var(--or-bg); border:1px solid var(--or-border); border-radius:10px; margin-bottom:18px; }
+.or-field { flex:1 1 145px; min-width:0; }
+.or-field label { display:block; font-weight:600; font-size:12px; margin-bottom:6px; }
+.or-field input:not([type=hidden]), .or-field select { display:block; width:100%; max-width:100%; min-height:38px; background:var(--or-bg); color:var(--or-text); border:1px solid var(--or-border); padding:8px 10px; border-radius:6px; box-sizing:border-box; }
+.or-field select { appearance:auto; }
+.or-filter-actions { display:flex; align-items:center; gap:8px; }
+.or-primary,.or-secondary,.or-export { display:inline-flex; justify-content:center; align-items:center; gap:8px; white-space:nowrap; min-height:38px; padding:8px 14px; border-radius:7px; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
+.or-primary { background:#2856c6; color:white; border:1px solid #2856c6; }
+.or-secondary { color:var(--or-text); border:1px solid var(--or-border); background:var(--or-bg); }
+.or-export { color:white; background:#17804a; border:1px solid #17804a; }
+.or-export:hover { background:#126538; }
+.or-primary:hover { background:#1745ad; }
+.orion-reportes a:focus-visible, .orion-reportes button:focus-visible, .orion-reportes input:focus-visible, .orion-reportes select:focus-visible { outline:2px solid #6093f5; outline-offset:2px; }
+.or-error,.orion-reportes .errorlist { color:#b42318; font-size:13px; }
+.or-error { flex-basis:100%; padding:10px; border-radius:6px; background:#fff0ef; margin-bottom:12px !important; }
+.or-indicators { display:grid; grid-template-columns:repeat(auto-fit,minmax(172px,1fr)); gap:12px; margin:0 0 20px; }
+.or-card { border:1px solid var(--or-border); background:var(--or-bg); border-radius:10px; }
+.or-indicator { display:flex; flex-direction:column; justify-content:center; min-height:90px; padding:15px 18px; gap:6px; }
+.or-indicator strong { font-size:26px; line-height:1.12; font-weight:700; font-variant-numeric:tabular-nums; }
+.or-table-section { overflow:hidden; }
+.or-table-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:17px 18px 4px; }
+.or-note { font-size:12px; padding:0 18px 14px; }
+.or-scroll { overflow-x:auto; width:100%; }
+.or-table { width:100%; border-collapse:collapse; text-align:left; min-width:760px; }
+.or-table th { background:var(--or-soft); color:var(--or-muted); font-size:12px; font-weight:650; white-space:nowrap; padding:12px 14px; }
+.or-table td { padding:12px 14px; border-bottom:1px solid var(--or-border); font-size:13px; vertical-align:middle; overflow-wrap:anywhere; }
+.or-table tbody tr:hover { background:var(--or-soft); }
+.or-table td.or-empty { text-align:center; color:var(--or-muted); padding:36px 12px; }
+.or-badge { border-radius:5px; padding:3px 8px; font-size:12px; font-weight:600; white-space:nowrap; }
+.or-good { background:#dbf7e7; color:#136743; }
+.or-neutral { background:#e8edf4; color:#475569; }
+.or-alert { background:#feeadb; color:#9a4613; }
+.or-table-footer { padding:14px 18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.or-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px; }
+@media(max-width:700px) {
+  .orion-reportes h1 { font-size:23px; }
+  .or-tabs a { padding:10px; }
+  .or-indicators { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .or-indicator { min-height:76px; padding:10px; }
+  .or-indicator strong { font-size:21px; }
+  .or-field { flex-basis:100%; }
+  .or-filter-actions { width:100%; }
+  .or-primary,.or-filter-actions .or-secondary { flex:1; }
+}
