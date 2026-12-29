@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import redirect, render
@@ -36,7 +37,10 @@ def iniciar_sesion(request):
 @csrf_protect
 @require_POST
 def cerrar_sesion(request):
+    autenticado = request.user.is_authenticated
     logout(request)
+    if autenticado:
+        messages.success(request, "Sesión cerrada correctamente.")
     return redirect("portal-login")
 
 

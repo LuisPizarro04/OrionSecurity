@@ -1,0 +1,153 @@
+{% extends "admin/index.html" %}
+{% load static tz %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% if orion_dashboard_habilitado %}
+        <link rel="stylesheet" href="{% static 'orion/dashboard.css' %}">
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if orion_dashboard_habilitado %}
+<section class="orion-dashboard" aria-labelledby="orion-heading">
+    <header class="od-header">
+        <div>
+            <h1 id="orion-heading">Resumen operativo</h1>
+            <p>Control de acceso y ocupación de recintos</p>
+        </div>
+        <a class="od-secondary" href="{% url 'admin:index' %}">Ver hoy</a>
+    </header>
+
+    <form method="get" action="{% url 'admin:index' %}" class="od-filters">
+        <div>
+            {{ orion_filtros.recinto.label_tag }}
+            {{ orion_filtros.recinto }}
+            {{ orion_filtros.recinto.errors }}
+        </div>
+        <div>
+            {{ orion_filtros.fecha.label_tag }}
+            {{ orion_filtros.fecha }}
+            {{ orion_filtros.fecha.errors }}
+        </div>
+        <button type="submit" class="od-primary">Actualizar</button>
+    </form>
+
+    {% if orion_dashboard %}
+    {% with d=orion_dashboard %}
+    <div class="od-section-heading">
+        <h2>Estado actual</h2>
+        <span>Actualizado {{ d.ahora|localtime|date:"d/m/Y H:i:s" }} · Chile</span>
+    </div>
+    <div class="od-kpis od-kpis-current">
+        <article class="od-card od-kpi">
+            <span class="od-icon od-blue material-symbols-outlined" aria-hidden="true">groups</span>
+            <div class="od-kpi-value">{{ d.personas_dentro }}</div>
+            <h3>Personas dentro</h3>
+            <a href="{% url 'admin:acceso_obra_registroacceso_changelist' %}">Registros de personas →</a>
+        </article>
+        <article class="od-card od-kpi">
+            <span class="od-icon od-green material-symbols-outlined" aria-hidden="true">directions_car</span>
+            <div class="od-kpi-value">{{ d.vehiculos_dentro }}</div>
+            <h3>Vehículos dentro</h3>
+            <a href="{% url 'admin:acceso_obra_registrovehiculo_changelist' %}">Registros de vehículos →</a>
+        </article>
+        <article class="od-card od-kpi">
+            <span class="od-icon od-purple material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+            <div class="od-kpi-value">{{ d.autorizaciones_vigentes }}</div>
+            <h3>Autorizaciones vigentes</h3>
+            <a href="{% url 'admin:acceso_obra_autorizacionacceso_changelist' %}">Ver autorizaciones →</a>
+        </article>
+    </div>
+
+    <div class="od-section-heading">
+        <h2>Movimientos del {{ d.fecha|date:"d/m/Y" }}</h2>
+        <span>Personas y vehículos</span>
+    </div>
+    <div class="od-kpis od-kpis-day">
+        <article class="od-card od-kpi od-day-kpi">
+            <span class="od-icon od-blue material-symbols-outlined" aria-hidden="true">login</span>
+            <div><h3>Ingresos</h3><div class="od-kpi-value">{{ d.ingresos }}</div>
+            <p>{{ d.ingresos_personas }} personas · {{ d.ingresos_vehiculos }} vehículos</p></div>
+        </article>
+        <article class="od-card od-kpi od-day-kpi">
+            <span class="od-icon od-orange material-symbols-outlined" aria-hidden="true">logout</span>
+            <div><h3>Salidas</h3><div class="od-kpi-value">{{ d.salidas }}</div>
+            <p>{{ d.salidas_personas }} personas · {{ d.salidas_vehiculos }} vehículos</p></div>
+        </article>
+    </div>
+
+    <div class="od-grid">
+        <article class="od-card od-chart">
+            <div class="od-section-heading">
+                <h2>Flujo de accesos</h2>
+                <span>Intervalos de 2 horas</span>
+            </div>
+            <div class="od-legend"><span><i class="od-key od-in"></i> Ingresos</span><span><i class="od-key od-out"></i> Salidas</span></div>
+            {% if d.ingresos or d.salidas %}
+            <div class="od-chart-scroll">
+                <div class="od-chart-inner">
+                    <div class="od-y-axis"><span>{{ d.escala }}</span><span>0</span></div>
+                    <div class="od-plot">
+                        {% for b in d.grafico %}
+                        <div class="od-bar-group">
+                            <div class="od-bars">
+                                <div class="od-bar od-in" style="height:{{ b.ingresos_pct }}%" title="{{ b.hora }} · {{ b.ingresos }} ingresos" aria-label="{{ b.hora }}: {{ b.ingresos }} ingresos"></div>
+                                <div class="od-bar od-out" style="height:{{ b.salidas_pct }}%" title="{{ b.hora }} · {{ b.salidas }} salidas" aria-label="{{ b.hora }}: {{ b.salidas }} salidas"></div>
+                            </div>
+                            <span class="od-hour">{{ b.hora }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <details class="od-details">
+                <summary>Consultar cantidades por intervalo</summary>
+                <table class="od-table">
+                    <thead><tr><th>Desde</th><th>Ingresos</th><th>Salidas</th></tr></thead>
+                    <tbody>{% for b in d.grafico %}<tr><td>{{ b.hora }}</td><td>{{ b.ingresos }}</td><td>{{ b.salidas }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </details>
+            {% else %}<p class="od-empty">No hay movimientos registrados para esta fecha.</p>{% endif %}
+        </article>
+
+        <article class="od-card">
+            <div class="od-section-heading"><h2>Ocupación por recinto</h2><span>Ahora</span></div>
+            <div class="od-table-scroll">
+                <table class="od-table">
+                    <thead><tr><th>Recinto</th><th>Personas</th><th>Vehículos</th></tr></thead>
+                    <tbody>
+                    {% for r in d.recintos %}
+                        <tr><td><strong>{{ r.nombre }}</strong>{% if not r.activo %}<small>Inactivo</small>{% endif %}</td><td>{{ r.personas }}</td><td>{{ r.vehiculos }}</td></tr>
+                    {% empty %}<tr><td colspan="3" class="od-empty">No hay recintos registrados.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+
+    <article class="od-card od-recent">
+        <div class="od-section-heading"><h2>Últimos movimientos</h2><span>Hasta 10 registros de la fecha</span></div>
+        <div class="od-table-scroll">
+            <table class="od-table">
+                <thead><tr><th>Persona / vehículo</th><th>Recinto</th><th>Movimiento</th><th>Hora</th><th><span class="od-sr">Detalle</span></th></tr></thead>
+                <tbody>
+                {% for m in d.recientes %}
+                    <tr>
+                        <td><strong>{{ m.nombre }}</strong><small>{{ m.tipo }}</small></td>
+                        <td>{{ m.recinto }}</td>
+                        <td><span class="od-status {% if m.accion == 'Ingreso' %}od-status-in{% else %}od-status-out{% endif %}">{{ m.accion }}</span></td>
+                        <td>{{ m.fecha|localtime|date:"H:i" }}</td>
+                        <td><a class="od-detail-link" href="{{ m.url }}">Ver detalle <span aria-hidden="true">→</span></a></td>
+                    </tr>
+                {% empty %}<tr><td colspan="5" class="od-empty">No hay movimientos para mostrar.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+    {% endwith %}
+    {% else %}<p class="od-error" role="alert">Revisa los filtros para consultar el panel.</p>{% endif %}
+</section>
+{% endif %}
+{{ block.super }}
+{% endblock %}

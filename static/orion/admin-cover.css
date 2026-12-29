@@ -1,0 +1,117 @@
+/* Portada inmersiva. Solo se carga en el login administrativo. */
+.auth-layout.auth-admin-cover {
+    --accent: #1745ad;
+    --accent-hover: #123889;
+    position: relative;
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: #142238;
+    background-image:
+        linear-gradient(135deg, rgba(12,25,47,.69) 0%, rgba(12,25,47,.14) 23%, transparent 43%),
+        url("./obra-portada.webp");
+    background-position: center, center;
+    background-size: cover, cover;
+    background-repeat: no-repeat;
+}
+.auth-admin-cover .auth-side {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: auto;
+    padding: clamp(1.5rem,3.8vw,3.75rem);
+    background: none;
+    overflow: visible;
+    z-index: 1;
+}
+.auth-admin-cover .auth-side::after,
+.auth-admin-cover .auth-side-content,
+.auth-admin-cover .auth-side-footer,
+.auth-admin-cover .auth-footer { display: none; }
+.auth-admin-cover .auth-side .auth-brand { color: #fff; text-shadow: 0 1px 8px #14223870; }
+.auth-admin-cover .auth-side .auth-brand > span > span { color: #fff; }
+.auth-admin-cover .auth-main {
+    flex: 1;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    background: transparent;
+    padding: clamp(5.5rem,9vh,7rem) clamp(2rem,5.5vw,6.5rem) 3rem;
+}
+.auth-admin-cover .auth-card {
+    width: min(100%, 435px);
+    background: #fff;
+    color: #142238;
+    padding: clamp(1.75rem,3vw,2.5rem);
+    margin: 0;
+    border: 1px solid #edf0f5;
+    border-radius: 20px;
+    box-shadow: 0 18px 60px rgba(13,29,50,.27);
+}
+.auth-card-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    font-size: clamp(1.35rem,2vw,1.65rem);
+    white-space: nowrap;
+    font-weight: 760;
+    letter-spacing: -.045em;
+    color: #142238;
+    margin-bottom: 1.3rem;
+}
+.auth-card-brand img { width: 44px; height: 44px; border-radius: 11px; }
+.auth-card-brand > span > span { color: #1745ad; }
+.auth-admin-cover .auth-card h1 {
+    text-align: center;
+    font-size: clamp(1.35rem,2.4vw,1.65rem);
+    font-weight: 690;
+    letter-spacing: -.025em;
+    margin-bottom: .5rem;
+}
+.auth-admin-cover .auth-help { text-align: center; }
+.auth-admin-cover .auth-form { margin-top: 1.6rem; }
+.auth-admin-cover .auth-submit { margin-top: .5rem; font-size: 1rem; }
+.auth-admin-cover .auth-support { text-align: center; font-size: .77rem; }
+.auth-card-switch { margin-top: 1rem; text-align: center; }
+.auth-card-switch a {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-weight: 650;
+    font-size: .88rem;
+    color: var(--accent);
+    padding: .4rem .5rem;
+    border-radius: 6px;
+    text-decoration: none;
+}
+.auth-card-switch a:hover { text-decoration: underline; }
+@media (min-width: 801px) and (max-height: 660px) {
+    .auth-admin-cover .auth-main { padding-top: 6rem; padding-bottom: 1.5rem; }
+}
+@media (max-width: 800px) {
+    .auth-layout.auth-admin-cover {
+        background-position: center, 45% center;
+        background-image:
+            linear-gradient(180deg, rgba(12,25,47,.61), rgba(12,25,47,.04) 28%, rgba(12,25,47,.2)),
+            url("./obra-portada.webp");
+    }
+    .auth-admin-cover .auth-side { padding: 1.25rem; }
+    .auth-admin-cover .auth-side .auth-brand { font-size: 1.15rem; }
+    .auth-admin-cover .auth-main {
+        min-height: 100vh;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: flex-start;
+        padding: clamp(9rem,29vh,15rem) 1rem max(1.5rem,env(safe-area-inset-bottom));
+    }
+    .auth-admin-cover .auth-card { width: min(100%,440px); padding: 1.5rem; border-radius: 17px; }
+}
+@media (max-width: 360px) {
+    .auth-admin-cover .auth-card { padding: 1.15rem; }
+    .auth-card-brand { font-size: 1.25rem; }
+    .auth-card-brand img { width: 36px; height: 36px; }
+}

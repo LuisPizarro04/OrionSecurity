@@ -12,7 +12,6 @@ from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 from .configuracion_entorno import cargar_configuracion
 
-
 # ==========================================================
 # CONFIGURACIÓN BASE
 # ==========================================================
@@ -20,7 +19,6 @@ from .configuracion_entorno import cargar_configuracion
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
-
 
 # ==========================================================
 # SEGURIDAD
@@ -33,7 +31,6 @@ except ValueError as exc:
 
 # Sólo valores de configuración validados; no se registran secretos.
 globals().update(_config)
-
 
 # ==========================================================
 # APLICACIONES
@@ -65,7 +62,6 @@ INSTALLED_APPS = [
     "api",
 ]
 
-
 # ==========================================================
 # MIDDLEWARE
 # ==========================================================
@@ -80,7 +76,6 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-
 
 # ==========================================================
 # URLS Y TEMPLATES
@@ -105,7 +100,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "OrionSecurity.wsgi.application"
-
 
 # ==========================================================
 # BASE DE DATOS
@@ -149,7 +143,6 @@ LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/login/"
 
-
 # ==========================================================
 # INTERNACIONALIZACIÓN
 # ==========================================================
@@ -161,7 +154,6 @@ TIME_ZONE = "America/Santiago"
 USE_I18N = True
 
 USE_TZ = True
-
 
 # ==========================================================
 # ARCHIVOS ESTÁTICOS
@@ -182,7 +174,6 @@ if PRODUCTION:
 STATICFILES_DIRS = [
     BASE_DIR / "static",
 ] if (BASE_DIR / "static").exists() else []
-
 
 # ==========================================================
 # ARCHIVOS MULTIMEDIA
@@ -207,12 +198,12 @@ REST_FRAMEWORK = {
     ),
 }
 
-
 # ==========================================================
 # DJANGO UNFOLD
 # ==========================================================
 
 UNFOLD = {
+    "DASHBOARD_CALLBACK": "acceso_obra.dashboard.dashboard_callback",
     "SITE_TITLE": "OrionSecurity",
     "SITE_HEADER": "OrionSecurity",
     "SITE_SUBHEADER": "Gestión de seguridad y control de acceso",
@@ -226,8 +217,22 @@ UNFOLD = {
         "show_search": True,
         "show_all_applications": True,
     },
+    "COLORS": {
+        "primary": {
+            "50": "#eff6ff",
+            "100": "#dbeafe",
+            "200": "#bfdbfe",
+            "300": "#93b4fd",
+            "400": "#6093f5",
+            "500": "#3b76e8",
+            "600": "#2856c6",
+            "700": "#1745ad",
+            "800": "#153889",
+            "900": "#142d66",
+            "950": "#142238",
+        },
+    },
 }
-
 
 # ==========================================================
 # WHATSAPP CLOUD API - MARINA
@@ -253,14 +258,11 @@ WHATSAPP_TEMPLATE_LANGUAGE = os.getenv(
     "WHATSAPP_TEMPLATE_LANGUAGE", "es"
 )
 
-
 # ==========================================================
 # CONFIGURACIÓN GENERAL
 # ==========================================================
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-
 
 # OrionSecurity -> Marina (n8n). El modo real debe habilitarse explícitamente.
 ORION_WHATSAPP_WEBHOOK_URL = os.getenv("ORION_WHATSAPP_WEBHOOK_URL", "").strip()

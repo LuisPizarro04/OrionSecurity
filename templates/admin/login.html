@@ -1,0 +1,27 @@
+{% extends "orion/auth_base.html" %}
+{% load static %}
+{% block title %}Administración | OrionSecurity{% endblock %}
+{% block mode %}auth-admin auth-admin-cover{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'orion/admin-cover.css' %}">{% endblock %}
+{% block role %}Administración{% endblock %}
+{% block portal_navigation %}{% endblock %}
+{% block card_brand %}
+    <div class="auth-card-brand">
+        <img src="{% static 'acceso_obra/pwa/icon-192.png' %}" alt="" width="44" height="44">
+        <span>Orion<span>Security</span></span>
+    </div>
+{% endblock %}
+{% block heading %}Acceso administrativo{% endblock %}
+{% block description %}Ingresa con tu cuenta de administración.{% endblock %}
+{% block form_action %}{% url 'admin:login' %}{% endblock %}
+{% block hidden_fields %}<input type="hidden" name="next" value="{{ next }}">{% endblock %}
+{% block session_notice %}
+    {% if request.user.is_authenticated and not request.user.is_staff %}
+        <div class="auth-notice">Tu cuenta actual no tiene acceso al administrador. Puedes ingresar con otra cuenta autorizada.</div>
+    {% endif %}
+{% endblock %}
+{% block after_form %}
+    <nav class="auth-card-switch" aria-label="Cambiar de portal">
+        <a href="{% url 'portal-login' %}">Portal de guardias <span aria-hidden="true">↗</span></a>
+    </nav>
+{% endblock %}

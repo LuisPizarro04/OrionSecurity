@@ -1,12 +1,30 @@
-{% extends 'acceso_obra/base_guardia.html' %}
-{% block title %}Iniciar sesión | OrionSecurity{% endblock %}
-{% block content %}
-<section class="login-panel panel">
-<div class="eyebrow">ACCESO RESTRINGIDO</div><h1>Bienvenido</h1><p class="muted">Ingresa con tu cuenta de guardia.</p>
-<form method="post" class="login-form">{% csrf_token %}
-{% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}{{ form.username.errors }}{{ form.password.errors }}</div>{% endif %}
-<label for="id_username">Usuario</label><input class="form-control" name="username" id="id_username" autocomplete="username" maxlength="150" value="{{ form.username.value|default_if_none:'' }}" required autofocus>
-<label for="id_password">Contraseña</label><input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required>
-<button class="btn btn-primary w-100" type="submit">Iniciar sesión</button>
-</form></section>
+{% extends "orion/auth_base.html" %}
+{% load static %}
+{% block title %}Portal de guardias | OrionSecurity{% endblock %}
+{% block pwa %}
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="OrionSecurity">
+    <link rel="manifest" crossorigin="use-credentials" href="{% url 'portal-manifest' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'acceso_obra/pwa/apple-touch-icon.png' %}">
+{% endblock %}
+{% block mode %}auth-guard{% endblock %}
+{% block role %}Portal operativo{% endblock %}
+{% block side_title %}Control de acceso en terreno.{% endblock %}
+{% block side_description %}Registra ingresos y salidas de personas y vehículos, y valida las autorizaciones de tu recinto.{% endblock %}
+{% block other_portal %}<a href="{% url 'admin:login' %}">Administración <span aria-hidden="true">↗</span></a>{% endblock %}
+{% block heading %}Acceso de guardias{% endblock %}
+{% block description %}Ingresa con tu cuenta de guardia.{% endblock %}
+{% block form_action %}{% url 'portal-login' %}{% endblock %}
+{% block session_notice %}
+    {% if request.user.is_authenticated %}
+        <div class="auth-notice">Hay una sesión activa. Para acceder al portal, utiliza una cuenta de guardia habilitada.</div>
+    {% endif %}
+{% endblock %}
+{% block after_form %}
+    {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'portal-logout' %}" class="auth-signout">
+            {% csrf_token %}
+            <button type="submit">Cerrar sesión actual</button>
+        </form>
+    {% endif %}
 {% endblock %}
