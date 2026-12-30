@@ -1,5 +1,7 @@
 # Preparación del piloto de OrionSecurity en Azure
 
+**Actualización V1.0:** seguir primero [el plan de lanzamiento](lanzamiento-v1.md), que complementa esta guía con protección de login, rutas de producción y pruebas de aceptación.
+
 Esta fase prepara el proyecto; no crea recursos, no cambia la base existente y no
 habilita envíos de WhatsApp. Validar primero en desarrollo. La puesta en marcha
 empresarial queda condicionada a las pruebas, permisos, red y respaldo.
@@ -172,7 +174,7 @@ advertencias de seguridad: evaluarlas según el dominio y política de TI.
 ## 5. Publicación y controles (siguiente fase)
 
 1. Desplegar la rama revisada con build Python. Configurar el comando de inicio:
-   `gunicorn --bind 0.0.0.0:8000 --workers 2 --timeout 120 --access-logfile - --error-logfile - OrionSecurity.wsgi:application`.
+   `gunicorn --bind 0.0.0.0:8000 --workers 2 --timeout 120 OrionSecurity.wsgi:application`.
 2. Confirmar que el build registra la instalación correcta de dependencias y el
    collectstatic. WhiteNoise sirve los estáticos versionados de Django y Unfold.
    Si el mecanismo de despliegue no realiza collectstatic, ejecutarlo como parte

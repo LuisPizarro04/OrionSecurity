@@ -1,0 +1,8 @@
+{% load static %}
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inicio de sesión temporalmente limitado · OrionSecurity</title>
+<link rel="stylesheet" href="{% static 'orion/limite-login.css' %}"></head>
+<body><main><h1>Inicio de sesión temporalmente limitado</h1>
+<p>Por seguridad, espera 15 minutos antes de volver a intentarlo. Si necesitas entrar antes, contacta al administrador de OrionSecurity.</p>
+<a href="{% url 'portal-login' %}">Portal de guardia</a><a href="{% url 'admin:login' %}">Administración</a></main></body></html>

@@ -49,6 +49,7 @@ def menu_admin(request):
     if acceso_reportes(request.user):
         inicio[0]["title"] = "Resumen operativo"
         inicio.append({"title": "Reportes", "icon": "assessment", "link": reverse("orion_reportes")})
+        inicio.append({"title": "Alertas operativas", "icon": "notifications_active", "link": reverse("orion_alertas")})
     grupos = [{"items": inicio, "collapsible": False}]
     permitidos = {}
     for app in admin.site.get_app_list(request):

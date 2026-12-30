@@ -212,6 +212,11 @@ Para habilitar una prueba real, usa un destinatario de prueba autorizado, activa
 | Ruta | Uso |
 | --- | --- |
 | `/login/` | Inicio de sesión del portal |
+| `/admin/login/` | Inicio de sesión administrativo |
+| `/admin/` | Resumen operativo |
+| `/admin/reportes/` | Reportes y exportaciones |
+| `/admin/alertas/` | Centro de alertas operativas |
+| `/healthz/` | Comprobación básica de disponibilidad |
 | `/guardia/` | Panel operativo |
 | `/guardia/ingresos/` | Selector de ingreso de persona o vehículo |
 | `/manifest.webmanifest` | Metadatos de instalación de la PWA |
@@ -250,7 +255,8 @@ La suite cubre QR, autorizaciones, revocación, integridad, concurrencia, jornad
 
 Medidas incorporadas en el MVP:
 
-- Autenticación de sesión y token para la API; acceso operativo asociado al recinto.
+- Autenticación de sesión para la API operativa de producción; acceso asociado al recinto. Los endpoints antiguos de token y CRUD están bloqueados en producción (se mantienen para desarrollo).
+- Límite compartido de cinco intentos fallidos de autenticación por cuenta durante 15 minutos; recursos del escáner alojados localmente.
 - Tokens QR aleatorios almacenados como hash; comprobación de vigencia, revocación y consumo.
 - Confirmación explícita de identidad; prevención de ingresos duplicados e integridad de fechas.
 - Auditoría de intentos de envío y validaciones; bloqueo de reenvíos ambiguos.
@@ -260,12 +266,14 @@ Medidas incorporadas en el MVP:
 
 ## Siguientes pasos
 
-Consulta la [guía de preparación de PostgreSQL y Azure](docs/despliegue-azure.md).
+Consulta el [plan de lanzamiento V1.0](docs/lanzamiento-v1.md), la [guía de preparación de PostgreSQL y Azure](docs/despliegue-azure.md) y las [reglas del centro de alertas](docs/alertas-operativas.md).
 
 - [x] MVP local: control de acceso, portal, autorizaciones, Excel y auditoría.
 - [x] Integración real con Marina Desarrollo y validación de QR de extremo a extremo.
 - [x] Portal móvil instalable, navegación inferior y listados desplegables.
-- [ ] Validar configuración de producción y revisar permisos, exposición de datos y secretos.
+- [x] Centro de alertas, reportes y permisos por recinto.
+- [x] Controles de lanzamiento incorporados al código; pendiente validar en infraestructura real.
+- [ ] Validar configuración de producción y revisar permisos, exposición de datos y secretos en Azure.
 - [ ] Validar PostgreSQL con una base independiente y repetir las pruebas de concurrencia e integridad.
 - [ ] Desplegar en Azure App Service con HTTPS, estáticos, almacenamiento de medios y respaldo.
 - [ ] Aprobar y verificar la plantilla en Marina Producción; realizar prueba controlada.

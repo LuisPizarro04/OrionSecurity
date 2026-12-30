@@ -9,7 +9,10 @@ from rest_framework.permissions import AllowAny
 def login(request):
     username = request.data.get('username')
     password = request.data.get('password')
-    user = authenticate(username=username, password=password)
+    if not isinstance(username, str) or not isinstance(password, str) or len(username) > 150:
+        return Response({"error": "Credenciales inválidas"}, status=400)
+
+    user = authenticate(request=request._request, username=username, password=password)
 
     if user is not None:
         token, _ = Token.objects.get_or_create(user=user)

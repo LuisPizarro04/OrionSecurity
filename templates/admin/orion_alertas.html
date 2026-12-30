@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+{% load static tz %}
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'orion/reportes.css' %}">
+<link rel="stylesheet" href="{% static 'orion/alertas.css' %}">
+{% endblock %}
+{% block content %}
+<section class="orion-reportes orion-alertas" aria-labelledby="alertas-titulo">
+    <header class="or-head">
+        <div><h1 id="alertas-titulo">Alertas operativas</h1>
+            <p>Situaciones que requieren revisión en tus recintos</p></div>
+        <span class="or-muted">Actualizado {{ ahora|localtime|date:"d/m/Y H:i" }} · Chile</span>
+    </header>
+    <form method="get" class="or-filters">
+        {% for field in filtros %}
+        <div class="or-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endfor %}
+        <div class="or-filter-actions">
+            <button type="submit" class="or-primary">Actualizar</button>
+            <a href="{% url 'orion_alertas' %}" class="or-secondary">Limpiar</a>
+        </div>
+    </form>
+    {% if filtros.errors %}
+        <p class="or-error" role="alert">Revisa los filtros seleccionados.</p>
+    {% else %}
+        <div class="oa-summary">
+            <h2>{{ total }} alertas detectadas</h2>
+            {% if categoria %}<a href="{{ todas_url }}">Ver todas las categorías</a>{% endif %}
+        </div>
+        <nav class="oa-cards" aria-label="Categorías de alerta">
+            {% for tarjeta in tarjetas %}
+            <a class="or-card oa-card {% if tarjeta.activo %}oa-selected{% endif %}" href="{{ tarjeta.url }}" {% if tarjeta.activo %}aria-current="page"{% endif %}>
+                <span class="material-symbols-outlined oa-icon oa-icon-{{ tarjeta.id }}" aria-hidden="true">{{ tarjeta.icono }}</span>
+                <strong>{{ tarjeta.cantidad }}</strong>
+                <span>{{ tarjeta.titulo }}</span>
+            </a>
+            {% endfor %}
+        </nav>
+        <p class="oa-notice"><span class="material-symbols-outlined" aria-hidden="true">info</span>
+          Las alertas son señales para verificar, no confirman una infracción. No se envían mensajes ni se modifican registros desde esta pantalla.</p>
+        {% if not total %}
+        <div class="or-card oa-empty"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+            <h2>Sin alertas detectadas</h2><p>No hay situaciones que coincidan con las reglas y filtros actuales.</p></div>
+        {% else %}
+        {% for sec in secciones %}
+        <section class="or-card oa-section" aria-label="{{ sec.titulo }}">
+            <header class="oa-section-header"><div><h2>{{ sec.titulo }} <span class="or-muted">({{ sec.cantidad }})</span></h2>
+                <p>{{ sec.descripcion }}</p></div>
+                {% if not categoria and sec.cantidad > 5 %}<a class="or-secondary" href="{{ sec.url }}">Ver todas</a>{% endif %}
+            </header>
+            {% for fila in sec.filas %}
+            <article class="oa-row">
+                <span class="oa-badge oa-{{ fila.clase }}">{{ fila.nivel }}</span>
+                <div class="oa-main"><strong>{{ fila.titulo }}</strong><p>{{ fila.mensaje }}</p></div>
+                <div class="oa-location">{{ fila.recinto }}</div>
+                <div class="oa-date"><span class="or-muted">{{ fila.etiqueta_fecha }}</span>{{ fila.fecha|localtime|date:"d/m/Y H:i" }}</div>
+                <a class="oa-link" href="{{ fila.url }}">Ver registro <span aria-hidden="true">→</span></a>
+            </article>
+            {% empty %}<p class="oa-no-rows">Sin alertas de esta categoría.</p>{% endfor %}
+            {% if sec.pagina %}
+            <div class="or-table-footer"><span class="or-muted">Página {{ sec.pagina.number }} de {{ sec.pagina.paginator.num_pages }}</span>
+                <div class="or-pagination">
+                    {% if sec.anterior %}<a class="or-secondary" href="{{ sec.anterior }}">Anterior</a>{% endif %}
+                    {% if sec.siguiente %}<a class="or-secondary" href="{{ sec.siguiente }}">Siguiente</a>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </section>
+        {% endfor %}
+        {% endif %}
+        <p class="oa-footnote">Personas: margen de 30 minutos después del cierre habitual, considerando autorizaciones extraordinarias vinculadas. WhatsApp: pendientes con inicio dentro de 2 horas o jornada en curso; los envíos en proceso se revisan tras 10 minutos. Un pendiente no implica que exista obligación de enviarlo.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -17,11 +17,15 @@ from django.contrib import admin
 from django.urls import path, include
 from .auth_views import cerrar_sesion_admin
 from acceso_obra.reportes import reportes
+from acceso_obra.alertas import alertas
+from .seguridad import salud
 
 urlpatterns = [
+    path("healthz/", salud, name="healthz"),
     path("", include("acceso_obra.portal_urls")),
     # Antes del AdminSite: conserva admin:logout y fija su destino.
     path('admin/logout/', cerrar_sesion_admin),
+    path('admin/alertas/', admin.site.admin_view(alertas), name='orion_alertas'),
     path('admin/reportes/', admin.site.admin_view(reportes), name='orion_reportes'),
     path('admin/', admin.site.urls),
     path('api/v1/acceso_obra/', include('acceso_obra.urls')),

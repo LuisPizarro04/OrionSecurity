@@ -25,7 +25,7 @@ class OrionAdminSite(UnfoldAdminSite):
             if self.has_permission(request) and not es_admin(request.user):
                 nombre = request.resolver_match.url_name if request.resolver_match else ""
                 if nombre not in BASICOS:
-                    permitidas = {"autocomplete", "orion_reportes",
+                    permitidas = {"autocomplete", "orion_reportes", "orion_alertas",
                                   "acceso_obra_autorizacionacceso_importar",
                                   "acceso_obra_autorizacionacceso_plantilla",
                                   "acceso_obra_autorizacionacceso_add"}
